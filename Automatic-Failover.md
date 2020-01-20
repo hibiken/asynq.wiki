@@ -1,0 +1,1 @@
+This page explains how to configure asynq to take advantage of redis sentinel feature.

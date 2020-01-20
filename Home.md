@@ -5,6 +5,7 @@ This wiki is a complete guide to the library and the accompanying CLI tool.
 ### Basics
 - [Getting Started](https://github.com/hibiken/asynq/wiki/Getting-Started)
 - [Life of a Task](https://github.com/hibiken/asynq/wiki/Life-of-a-Task)
+- [Signals](https://github.com/hibiken/asynq/wiki/Signals)
 
 ### Advanced Topics
 - [Priority Queues](https://github.com/hibiken/asynq/wiki/Priority-Queues)

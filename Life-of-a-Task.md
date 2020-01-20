@@ -31,7 +31,7 @@ The diagram below shows the state transitions.
 ```
 +-------------+            +--------------+          +--------------+
 |             |            |              |          |              |
-|  Scheduled  |----------->|   Enqueued   |--------->|  InProgress  |-----------> Success
+|  Scheduled  |----------->|   Enqueued   |--------->|  InProgress  |--> Success
 |             |            |              |          |              |
 +-------------+            +--------------+          +--------------+
                                   ^                       |

@@ -1,6 +1,6 @@
 This page explains how to use signals to gracefully shut down background process.
 
-When you start the background processing with `Background.Run(Handler)`, the call will block and wait for incoming signals.
+When you start the background processing with `Background.Run(Handler)`, it will block and wait for incoming signals.
 
 There are two types of signals you can send to the running program to gracefully shutdown the background processing.
 
@@ -17,7 +17,7 @@ kill -TSTP <pid> # stop processing new tasks
 kill -TERM <pid> # terminate the program
 ```
 
-If you send **TERM** or **INT** signal without sending **TSTP** signal, the `Background` will start timer for 8 seconds to allow for all workers to finish. If there are workers that didn't finish within that time frame, the task will be transitioned back to *enqueued* state and will be processed once the program restarts.
+**Note**: If you send **TERM** or **INT** signal without sending **TSTP** signal, the `Background` will start a timer for 8 seconds to allow for all workers to finish. If there are workers that didn't finish within that time frame, the task will be transitioned back to *enqueued* state and will be processed once the program restarts.
 
 
 

@@ -3,10 +3,10 @@ Asynq provides small but powerful APIs for asynchronous task processing in Go.
 This wiki is a complete guide to the library and the accompanying CLI tool.
 
 ### Basics
-- Getting Started
-- Life of a Task
+- [Getting Started](https://github.com/hibiken/asynq/wiki/Getting-Started)
+- [Life of a Task](https://github.com/hibiken/asynq/wiki/Life-of-a-Task)
 
 ### Advanced Topics
-- Priority Queues
-- Task Retry
-- Automatic Failover
+- [Priority Queues](https://github.com/hibiken/asynq/wiki/Priority-Queues)
+- [Task Retry](https://github.com/hibiken/asynq/wiki/Task-Retry)
+- [Automatic Failover](https://github.com/hibiken/asynq/wiki/Automatic-Failover)

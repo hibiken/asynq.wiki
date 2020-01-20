@@ -1,6 +1,6 @@
 Asynq provides small but powerful APIs for asynchronous task processing in Go.
 
-This wiki is a complete guide to the library and the accompanying CLI tool.
+This wiki is a complete guide to the library and all of its features.
 
 ### Basics
 - [Getting Started](https://github.com/hibiken/asynq/wiki/Getting-Started)

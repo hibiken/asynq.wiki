@@ -26,4 +26,4 @@ client := asynq.NewClient(redis)
 bg := asynq.NewBackground(redis, &asynq.Config{ Concurrency: 10 })
 ```
 
-With this setup, if you Redis master goes down Redis Sentinel will start a failover process and asynq will be notified of new master and you background task processing will continue to work 👍.
+With this setup, when your Redis master goes down, Sentinels will start a failover process and `asynq` will be notified of the new master and background task processing will continue to work 👍.

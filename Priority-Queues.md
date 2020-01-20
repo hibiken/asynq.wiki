@@ -67,10 +67,3 @@ So in this example, tasks in **critical** queue is always processed first.
 If **critical** queue is empty, then **default** queue is processed.
 If both **critical** and **default** queue are empty, then **low** queue is processed.
 
-
-
-
-
-## Custom Retry
-
-## Automatic Failover

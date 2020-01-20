@@ -1,0 +1,1 @@
+This page explains how to use OS signal to gracefully shut down background process.

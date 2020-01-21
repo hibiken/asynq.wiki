@@ -1,6 +1,6 @@
 This guide explains how to get started with `asynq` package to start processing tasks in your applications.
 
-In this guide, we are going to create two programs.
+In this quick tour of `asynq`, we are going to create two programs.
 
 - `producer.go` will create and schedule tasks to be processed asynchronously by the consumer.
 - `consumer.go` will process the tasks created by the producer.
@@ -16,8 +16,10 @@ import "github.com/hibiken/asynq"
 
 2. Asynq uses Redis as a message broker.
    Use one of `RedisConnOpt` types to specify how to connect to Redis.
+   We are going to use `RedisClientOpt` here.
 
 ```go
+// both in producer.go and consumer.go
 var redis = &asynq.RedisClientOpt{
     Addr: "localhost:6379",
     // Omit if no password is required
@@ -94,14 +96,14 @@ func handler(t *asynq.Task) error {
         if err != nil {
             return err
         }
-        fmt.Printf("Send Welcome Email to %d\n", id)
+        fmt.Printf("Send Welcome Email to User %d\n", id)
 
     case "send_reminder_email":
         id, err := t.Payload.GetInt("user_id")
         if err != nil {
             return err
         }
-        fmt.Printf("Send Reminder Email to %d\n", id)
+        fmt.Printf("Send Reminder Email to User %d\n", id)
 
     default:
         return fmt.Errorf("unexpected task type: %s", t.Type)
@@ -163,7 +165,7 @@ func sendWelcomeEmail(t *asynq.Task) error {
     if err != nil {
         return err
     }
-    fmt.Printf("Send Welcome Email to %d\n", id)
+    fmt.Printf("Send Welcome Email to User %d\n", id)
     return nil
 }
 
@@ -172,7 +174,7 @@ func sendReminderEmail(t *asynq.Task) error {
     if err != nil {
         return err
     }
-    fmt.Printf("Send Welcome Email to %d\n", id)
+    fmt.Printf("Send Welcome Email to User %d\n", id)
     return nil
 }
 ```
@@ -192,5 +194,17 @@ go run producer.go
 ```
 
 This will create a task and the first task will get processed immediately by the consumer. The second task will be processed 24 hours later.
+
+Let's use `asynqmon` tool to inspect the tasks.
+
+```sh
+asynqmon stats
+```
+
+This command will show the number of tasks in each state and stats for the current date as well as redis information.
+
+To understand the meaning of each state, see [Life of a Task Wiki page](https://github.com/hibiken/asynq/wiki/Life-of-a-Task).
+
+For in-depth guide on `asynqmon` tool, see the [README](/tools/asynqmon/README.md) for the CLI.
 
 This was a quick tour of `asynq` basics. To see all of its features such as **[priority queues](https://github.com/hibiken/asynq/wiki/Priority-Queues)** and **[custom retry](https://github.com/hibiken/asynq/wiki/Task-Retry)**, see [the Wiki page](https://github.com/hibiken/asynq/wiki).

@@ -1,7 +1,7 @@
 In this quick tour of `asynq`, we are going to create two programs.
 
-- `producer.go` will create and schedule tasks to be processed asynchronously by the consumer.
-- `consumer.go` will process the tasks created by the producer.
+- `client.go` will create and schedule tasks to be processed asynchronously by workers.
+- `workers.go` will process the tasks created by the client.
 
 **This guide assumes that you are running a Redis server at `localhost:6379`**.
 Before we start, make sure you have Redis installed and running.
@@ -9,8 +9,8 @@ Before we start, make sure you have Redis installed and running.
 The first thing we need to do is create two main files.
 
 ```sh
-mkdir producer consumer
-touch producer/producer.go consumer/consumer.go
+mkdir client workers
+touch client/client.go workers/workers.go
 ```
 
 Import `asynq` in both files.
@@ -24,7 +24,7 @@ Use one of `RedisConnOpt` types to specify how to connect to Redis.
 We are going to use `RedisClientOpt` here.
 
 ```go
-// both in producer.go and consumer.go
+// both in client.go and workers.go
 var redis = &asynq.RedisClientOpt{
     Addr: "localhost:6379",
     // Omit if no password is required
@@ -35,7 +35,7 @@ var redis = &asynq.RedisClientOpt{
 }
 ```
 
-In `producer.go`, we are going to create a `Client` instance to create and schedule tasks.
+In `client.go`, we are going to create a `asynq.Client` instance to create and schedule tasks.
 
 In `asynq`, a unit of work to be performed is encapsluated in a struct called `Task`.
 Which has two fields: `Type` and `Payload`.
@@ -56,7 +56,7 @@ To create a task, use `NewTask` function and pass type and payload for the task.
 You schedule a task by calling `Client.Schedule` passing in the task and the timethe task neeeds to be processed.
 
 ```go
-// producer.go
+// client.go
 func main() {
     client := asynq.NewClient(redis)
 
@@ -83,7 +83,7 @@ func main() {
 }
 ```
 
-In `consumer.go`, create a `Background` instance to process the tasks.
+In `workers.go`, create a `Background` instance to process the tasks.
 
 `NewBackground` function takes `RedisConnOpt` and `Config`.
 
@@ -92,7 +92,7 @@ You can take a look at documentation on `Config` to see the available options.
 We are only going to specify the concurrency in this example.
 
 ```go
-// consumer.go
+// workers.go
 func main() {
     bg := asynq.NewBackground(redis, &asynq.Config{
         Concurrency: 10,
@@ -155,7 +155,7 @@ We could keep adding cases to this handler function, but in a realistic applicat
 To refactor our code, let's create a simple dispatcher which maps task type to its handler.
 
 ```go
-// consumer.go
+// workers.go
 
 // Dispatcher is used to dispatch tasks to registered handlers.
 type Dispatcher struct {
@@ -208,10 +208,10 @@ func sendReminderEmail(t *asynq.Task) error {
 }
 ```
 
-Now that we have both task producer and consumer, we can run both programs.
+Now that we have both client and workers, we can run both programs.
 
 ```sh
-go run producer.go
+go run client.go
 ```
 
 This will create two tasks: One that should processed immediately and another to be processed 24 hours later.
@@ -232,10 +232,10 @@ Let's run `asynqmon` with `watch` command so that we can continuously run the co
 watch -n 3 asynqmon stats # Runs `asynqmon stats` every 3 seconds
 ```
 
-And finally, let's start the consumer program to process scheduled tasks.
+And finally, let's start the workers program to process scheduled tasks.
 
 ```sh
-go run consumer.go
+go run workers.go
 ```
 
 **Note**: This will not exit until you send a signal to terminate the program. See [Signal Wiki page](https://github.com/hibiken/asynq/wiki/Signals) for best practice on how to safely terminate background processing.

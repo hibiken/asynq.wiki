@@ -83,7 +83,7 @@ func main() {
 }
 ```
 
-In `workers.go`, create a `Background` instance to process the tasks.
+In `workers.go`, create a `Background` instance to start the workers.
 
 `NewBackground` function takes `RedisConnOpt` and `Config`.
 

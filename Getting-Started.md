@@ -87,7 +87,7 @@ In `workers.go`, create a `Background` instance to start the workers.
 
 `NewBackground` function takes `RedisConnOpt` and `Config`.
 
-You can take a look at documentation on `Config` to see the available options.
+You can take a look at documentation on `Config` to see all the available config options.
 
 We are only going to specify the concurrency in this example.
 

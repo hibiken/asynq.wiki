@@ -37,7 +37,7 @@ var redis = &asynq.RedisClientOpt{
 
 In `client.go`, we are going to create a `asynq.Client` instance to create and schedule tasks.
 
-In `asynq`, a unit of work to be performed is encapsluated in a struct called `Task`.
+In `asynq`, a unit of work is encapsluated in a struct called `Task`.
 Which has two fields: `Type` and `Payload`.
 
 ```go

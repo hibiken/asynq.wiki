@@ -53,7 +53,7 @@ type Task struct {
 
 To create a task, use `NewTask` function and pass type and payload for the task.
 
-You schedule a task by calling `Client.Schedule` passing in the task and the timethe task neeeds to be processed.
+You schedule a task by calling `Client.Schedule` passing in the task and the time the task needs to be processed.
 
 ```go
 // client.go

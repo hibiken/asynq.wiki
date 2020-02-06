@@ -224,7 +224,7 @@ asynqmon stats
 
 You should be able to see that there's one task in **Enqueued** state and another in **Scheduled** state.
 
-Note: To understand the meaning of each state, see [Life of a Task](https://github.com/hibiken/asynq/wiki/Life-of-a-Task) on our Wiki page.
+**Note**: To understand the meaning of each state, see [Life of a Task](https://github.com/hibiken/asynq/wiki/Life-of-a-Task).
 
 Let's run `asynqmon` with `watch` command so that we can continuously run the command to see the changes.
 
@@ -232,14 +232,14 @@ Let's run `asynqmon` with `watch` command so that we can continuously run the co
 watch -n 3 asynqmon stats # Runs `asynqmon stats` every 3 seconds
 ```
 
-And finally, let's start the workers program to process scheduled tasks.
+And finally, let's start the worker program to process scheduled tasks.
 
 ```sh
 go run workers.go
 ```
 
-**Note**: This will not exit until you send a signal to terminate the program. See [Signal Wiki page](https://github.com/hibiken/asynq/wiki/Signals) for best practice on how to safely terminate background processing.
+**Note**: This will not exit until you send a signal to terminate the program. See [Signal Wiki page](https://github.com/hibiken/asynq/wiki/Signals) for best practice on how to safely terminate background workers.
 
-You should be able to see text printed in your terminal indicating that the task was processed successfully.
+You should be able to see some text printed in your terminal indicating that the task was processed successfully.
 
 This was a whirlwind tour of `asynq` basics. To learn more about all of its features such as **[priority queues](https://github.com/hibiken/asynq/wiki/Priority-Queues)** and **[custom retry](https://github.com/hibiken/asynq/wiki/Task-Retry)**, see our [Wiki page](https://github.com/hibiken/asynq/wiki).

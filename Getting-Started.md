@@ -222,7 +222,7 @@ Let's use `asynqmon` tool to inspect the tasks.
 asynqmon stats
 ```
 
-You should able to see that there's one task in **Enqueued** state and another in **Scheduled** state.
+You should be able to see that there's one task in **Enqueued** state and another in **Scheduled** state.
 
 Note: To understand the meaning of each state, see [Life of a Task](https://github.com/hibiken/asynq/wiki/Life-of-a-Task) on our Wiki page.
 

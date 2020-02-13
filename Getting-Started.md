@@ -111,14 +111,14 @@ The argument to `(*asynq.Background).Run` is an interface `asynq.Handler` which 
 // If ProcessTask return a non-nil error or panics, the task
 // will be retried.
 type Handler interface {
-    ProcessTask(*Task) error
+    ProcessTask(context.Context, *Task) error
 }
 ```
 
 The simplest way to implement a handler is to define a function with the same signature and use `asynq.HandlerFunc` adapter type when passing it to `Run`.
 
 ```go
-func handler(t *asynq.Task) error {
+func handler(ctx context.Context, t *asynq.Task) error {
     switch t.Type {
     case "send_welcome_email":
         id, err := t.Payload.GetInt("user_id")
@@ -170,12 +170,12 @@ func (d *Dispatcher) HandleFunc(taskType string, fn asynq.HandlerFunc) {
 // ProcessTask processes a task.
 //
 // NOTE: Dispatcher satisfies asynq.Handler interface.
-func (d *Dispatcher) ProcessTask(task *asynq.Task) error {
+func (d *Dispatcher) ProcessTask(ctx context.Context, task *asynq.Task) error {
     fn, ok := d.mapping[task.Type]
     if !ok {
         return fmt.Errorf("no handler registered for %q", task.Type)
     }
-    return fn(task)
+    return fn(ctx, task)
 }
 
 func main() {
@@ -189,7 +189,7 @@ func main() {
     bg.Run(d)
 }
 
-func sendWelcomeEmail(t *asynq.Task) error {
+func sendWelcomeEmail(context.Context, t *asynq.Task) error {
     id, err := t.Payload.GetInt("user_id")
     if err != nil {
         return err
@@ -198,7 +198,7 @@ func sendWelcomeEmail(t *asynq.Task) error {
     return nil
 }
 
-func sendReminderEmail(t *asynq.Task) error {
+func sendReminderEmail(context.Context, t *asynq.Task) error {
     id, err := t.Payload.GetInt("user_id")
     if err != nil {
         return err

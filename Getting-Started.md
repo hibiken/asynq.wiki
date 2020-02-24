@@ -53,7 +53,7 @@ type Task struct {
 
 To create a task, use `NewTask` function and pass type and payload for the task.
 
-Use `client.Enqueue` to enqueue tasks to be processed immediately.
+Use `client.Enqueue` to enqueue tasks to be processed immediately.  
 Use `client.EnqueueIn` or `client.EnqueueAt` to schedule tasks to be processed in the future.
 
 ```go

@@ -53,7 +53,8 @@ type Task struct {
 
 To create a task, use `NewTask` function and pass type and payload for the task.
 
-You schedule a task by calling `Client.Schedule` passing in the task and the time the task needs to be processed.
+Use `client.Enqueue` to enqueue tasks to be processed immediately.
+Use `client.EnqueueIn` or `client.EnqueueAt` to schedule tasks to be processed in the future.
 
 ```go
 // client.go
@@ -70,13 +71,13 @@ func main() {
         map[string]interface{}{"user_id": 42})
 
     // Process the task immediately.
-    err := client.Schedule(t1, time.Now())
+    err := client.Enqueue(t1)
     if err != nil {
         log.Fatal(err)
     }
 
     // Process the task 24 hours later.
-    err = client.Schedule(t2, time.Now().Add(24 * time.Hour))
+    err = client.EnqueueIn(24*time.Hour, t2)
     if err != nil {
         log.Fatal(err)
     }

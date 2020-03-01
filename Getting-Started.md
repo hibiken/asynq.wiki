@@ -6,7 +6,7 @@ In this quick tour of `asynq`, we are going to create two programs.
 **This guide assumes that you are running a Redis server at `localhost:6379`**.
 Before we start, make sure you have Redis installed and running.
 
-The first thing we need to do is create two main files.
+First, we'll create two main files.
 
 ```sh
 mkdir client workers
@@ -62,13 +62,9 @@ func main() {
     client := asynq.NewClient(redis)
 
     // Create a task with typename and payload.
-    t1 := asynq.NewTask(
-        "send_welcome_email",
-        map[string]interface{}{"user_id": 42})
+    t1 := asynq.NewTask("email:signup", map[string]interface{}{"user_id": 42})
 
-    t2 := asynq.NewTask(
-        "send_reminder_email",
-        map[string]interface{}{"user_id": 42})
+    t2 := asynq.NewTask("email:reminder", map[string]interface{}{"user_id": 42})
 
     // Process the task immediately.
     err := client.Enqueue(t1)
@@ -121,14 +117,14 @@ The simplest way to implement a handler is to define a function with the same si
 ```go
 func handler(ctx context.Context, t *asynq.Task) error {
     switch t.Type {
-    case "send_welcome_email":
+    case "email:signup":
         id, err := t.Payload.GetInt("user_id")
         if err != nil {
             return err
         }
         fmt.Printf("Send Welcome Email to User %d\n", id)
 
-    case "send_reminder_email":
+    case "email:reminder":
         id, err := t.Payload.GetInt("user_id")
         if err != nil {
             return err
@@ -153,41 +149,19 @@ func main() {
 
 We could keep adding cases to this handler function, but in a realistic application, it's convenient to define the logic for each case in a separate function.
 
-To refactor our code, let's create a simple dispatcher which maps task type to its handler.
+To refactor our code, let's use `ServeMux` to create our handler.
 
 ```go
 // workers.go
-
-// Dispatcher is used to dispatch tasks to registered handlers.
-type Dispatcher struct {
-    mapping map[string]asynq.HandlerFunc
-}
-
-// HandleFunc registers a task handler
-func (d *Dispatcher) HandleFunc(taskType string, fn asynq.HandlerFunc) {
-    d.mapping[taskType] = fn
-}
-
-// ProcessTask processes a task.
-//
-// NOTE: Dispatcher satisfies asynq.Handler interface.
-func (d *Dispatcher) ProcessTask(ctx context.Context, task *asynq.Task) error {
-    fn, ok := d.mapping[task.Type]
-    if !ok {
-        return fmt.Errorf("no handler registered for %q", task.Type)
-    }
-    return fn(ctx, task)
-}
-
 func main() {
-    d := &Dispatcher{mapping: make(map[string]asynq.HandlerFunc)}
-    d.HandleFunc("send_welcome_email", sendWelcomeEmail)
-    d.HandleFunc("send_reminder_email", sendReminderEmail)
+    mux := asynq.NewServeMux()
+    mux.HandleFunc("email:signup", sendWelcomeEmail)
+    mux.HandleFunc("email:reminder", sendReminderEmail)
 
     bg := asynq.NewBackground(redis, &asynq.Config{
         Concurrency: 10,
     })
-    bg.Run(d)
+    bg.Run(mux)
 }
 
 func sendWelcomeEmail(context.Context, t *asynq.Task) error {
@@ -204,7 +178,7 @@ func sendReminderEmail(context.Context, t *asynq.Task) error {
     if err != nil {
         return err
     }
-    fmt.Printf("Send Welcome Email to User %d\n", id)
+    fmt.Printf("Send Reminder Email to User %d\n", id)
     return nil
 }
 ```

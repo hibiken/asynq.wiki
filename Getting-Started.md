@@ -186,7 +186,7 @@ func sendReminderEmail(context.Context, t *asynq.Task) error {
 Now that we have both client and workers, we can run both programs.
 
 ```sh
-go run client.go
+go run client/client.go
 ```
 
 This will create two tasks: One that should processed immediately and another to be processed 24 hours later.
@@ -210,7 +210,7 @@ watch -n 3 asynqmon stats # Runs `asynqmon stats` every 3 seconds
 And finally, let's start the worker program to process scheduled tasks.
 
 ```sh
-go run workers.go
+go run workers/workers.go
 ```
 
 **Note**: This will not exit until you send a signal to terminate the program. See [Signal Wiki page](https://github.com/hibiken/asynq/wiki/Signals) for best practice on how to safely terminate background workers.

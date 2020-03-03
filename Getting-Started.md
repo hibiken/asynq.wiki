@@ -1,30 +1,38 @@
-In this quick tour of `asynq`, we are going to create two programs.
+### Welcome to the Tour of Asynq!
 
-- `client.go` will create and schedule tasks to be processed asynchronously by workers.
-- `workers.go` will process the tasks created by the client.
+![Task Queue Diagram](https://github.com/hibiken/asynq/raw/master/docs/assets/task-queue.png)
+
+In this tutorial, we are going to write two programs, `client` and `workers`.
+
+- `client.go` will create and schedule tasks to be processed asynchronously by the background workers.
+- `workers.go` will start multiple concurrent workers which process the tasks created by the client.
 
 **This guide assumes that you are running a Redis server at `localhost:6379`**.
 Before we start, make sure you have Redis installed and running.
 
-First, we'll create two main files.
+Let's start off by creating our two main files.
 
 ```sh
+mkdir quickstart && cd quickstart
+go mod init asynq-quickstart
 mkdir client workers
 touch client/client.go workers/workers.go
 ```
 
-Import `asynq` in both files.
+And import `asynq` package.
 
-```go
-import "github.com/hibiken/asynq"
+```sh
+go get -u github.com/hibiken/asynq
 ```
 
-Asynq uses Redis as a message broker.
-Use one of `RedisConnOpt` types to specify how to connect to Redis.
-We are going to use `RedisClientOpt` here.
+Before we start writing code, let's review a few core types that we'll use in both of our programs.
+
+### Redis Connection Option
+Asynq uses Redis as a message broker.  
+Both `client.go` and `workers.go` needs to connect to Redis to write and read from it. 
+We are going to use `RedisClientOpt` specify how to connect to the local Redis instance.
 
 ```go
-// both in client.go and workers.go
 var redis = &asynq.RedisClientOpt{
     Addr: "localhost:6379",
     // Omit if no password is required
@@ -35,9 +43,9 @@ var redis = &asynq.RedisClientOpt{
 }
 ```
 
-In `client.go`, we are going to create a `asynq.Client` instance to create and schedule tasks.
+### Tasks
 
-In `asynq`, a unit of work is encapsluated in a struct called `Task`.
+In `asynq`, a unit of work is encapsulated in a type called `Task`.
 Which has two fields: `Type` and `Payload`.
 
 ```go
@@ -51,15 +59,28 @@ type Task struct {
 }
 ```
 
+`Type` is a simple string value that indicates the type of the given task.  
+`Payload` holds data needed for task execution, and you can think of it as `map[string]interface{}`. One important thing to note is that **the payload values have to be serializable**. 
+
+Now that we've taken a look at the core types, let's start writing our programs.
+
+### Client Program
+
+In `client.go`, we are going to create a few tasks and enqueue them using `asynq.Client`. 
+
 To create a task, use `NewTask` function and pass type and payload for the task.
 
+`asynq.Client` supports three methods `Enqueue`, `EnqueueIn`, and `EnqueueAt`.  
 Use `client.Enqueue` to enqueue tasks to be processed immediately.  
 Use `client.EnqueueIn` or `client.EnqueueAt` to schedule tasks to be processed in the future.
 
 ```go
 // client.go
 func main() {
-    client := asynq.NewClient(redis)
+    r := &asynq.RedisClientOpt{
+        Addr: "localhost:6379",
+    }
+    client := asynq.NewClient(r)
 
     // Create a task with typename and payload.
     t1 := asynq.NewTask("email:signup", map[string]interface{}{"user_id": 42})
@@ -80,18 +101,26 @@ func main() {
 }
 ```
 
-In `workers.go`, create a `Background` instance to start the workers.
+That's all we need for the client program :) 
+
+### Workers Program
+
+In `workers.go`, we'll create a `asynq.Background` instance to start the workers.
 
 `NewBackground` function takes `RedisConnOpt` and `Config`.
 
+`Config` has a quite a few fields to configure how the background task processing should behave.  
 You can take a look at documentation on `Config` to see all the available config options.
 
-We are only going to specify the concurrency in this example.
+To keep the example simple, we are only going to specify the concurrency in this example.
 
 ```go
 // workers.go
 func main() {
-    bg := asynq.NewBackground(redis, &asynq.Config{
+    r := &asynq.RedisClientOpt{
+        Addr: "localhost:6379",
+    }
+    bg := asynq.NewBackground(r, &asynq.Config{
         Concurrency: 10,
     })
 
@@ -138,7 +167,10 @@ func handler(ctx context.Context, t *asynq.Task) error {
 }
 
 func main() {
-    bg := asynq.NewBackground(redis, &asynq.Config{
+    r := &asynq.RedisClientOpt{
+        Addr: "localhost:6379",
+    }
+    bg := asynq.NewBackground(r, &asynq.Config{
         Concurrency: 10,
     })
 
@@ -150,6 +182,7 @@ func main() {
 We could keep adding cases to this handler function, but in a realistic application, it's convenient to define the logic for each case in a separate function.
 
 To refactor our code, let's use `ServeMux` to create our handler.
+Just like the `ServeMux` from `"net/http"` package, you register handler by calling `Handle` or `HandleFunc`. `ServeMux` satisfies `Handler` interface, so that you can pass to `(*Background).Run`. 
 
 ```go
 // workers.go
@@ -183,13 +216,18 @@ func sendReminderEmail(context.Context, t *asynq.Task) error {
 }
 ```
 
-Now that we have both client and workers, we can run both programs.
+And that's it for the workers program.
+
+### Running the Programs
+
+Now that we have both `client` and `workers`, we can run both programs.
+Let's run the `client` program to create and schedule tasks.
 
 ```sh
 go run client/client.go
 ```
 
-This will create two tasks: One that should processed immediately and another to be processed 24 hours later.
+This will create two tasks: One that should be processed immediately and another to be processed 24 hours later.
 
 Let's use `asynqmon` tool to inspect the tasks.
 
@@ -199,15 +237,15 @@ asynqmon stats
 
 You should be able to see that there's one task in **Enqueued** state and another in **Scheduled** state.
 
-**Note**: To understand the meaning of each state, see [Life of a Task](https://github.com/hibiken/asynq/wiki/Life-of-a-Task).
+**Note**: To learn more about the meaning of each state, check out [Life of a Task](https://github.com/hibiken/asynq/wiki/Life-of-a-Task).
 
-Let's run `asynqmon` with `watch` command so that we can continuously run the command to see the changes.
+Let's run `asynqmon` with the `watch` command so that we can continuously run the command to see the changes.
 
 ```sh
 watch -n 3 asynqmon stats # Runs `asynqmon stats` every 3 seconds
 ```
 
-And finally, let's start the worker program to process scheduled tasks.
+And finally, let's start the `workers` program to process tasks.
 
 ```sh
 go run workers/workers.go
@@ -217,4 +255,8 @@ go run workers/workers.go
 
 You should be able to see some text printed in your terminal indicating that the task was processed successfully.
 
+You can run the `client` again to see how workers pick up the tasks and process them.
+
 This was a whirlwind tour of `asynq` basics. To learn more about all of its features such as **[priority queues](https://github.com/hibiken/asynq/wiki/Priority-Queues)** and **[custom retry](https://github.com/hibiken/asynq/wiki/Task-Retry)**, see our [Wiki page](https://github.com/hibiken/asynq/wiki).
+
+Thanks for reading!

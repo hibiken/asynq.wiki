@@ -187,17 +187,21 @@ Just like the `ServeMux` from `"net/http"` package, you register a handler by ca
 ```go
 // workers.go
 func main() {
+    r := &asynq.RedisClientOpt{
+        Addr: "localhost:6379",
+    }
+    bg := asynq.NewBackground(r, &asynq.Config{
+        Concurrency: 10,
+    })
+
     mux := asynq.NewServeMux()
     mux.HandleFunc("email:signup", sendWelcomeEmail)
     mux.HandleFunc("email:reminder", sendReminderEmail)
 
-    bg := asynq.NewBackground(redis, &asynq.Config{
-        Concurrency: 10,
-    })
     bg.Run(mux)
 }
 
-func sendWelcomeEmail(context.Context, t *asynq.Task) error {
+func sendWelcomeEmail(ctx context.Context, t *asynq.Task) error {
     id, err := t.Payload.GetInt("user_id")
     if err != nil {
         return err
@@ -206,7 +210,7 @@ func sendWelcomeEmail(context.Context, t *asynq.Task) error {
     return nil
 }
 
-func sendReminderEmail(context.Context, t *asynq.Task) error {
+func sendReminderEmail(ctx context.Context, t *asynq.Task) error {
     id, err := t.Payload.GetInt("user_id")
     if err != nil {
         return err

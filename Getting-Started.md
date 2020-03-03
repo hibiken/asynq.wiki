@@ -112,7 +112,7 @@ In `workers.go`, we'll create a `asynq.Background` instance to start the workers
 `Config` has quite a few fields to configure how the background task processing should behave.  
 You can take a look at the documentation on `Config` to see all the available config options.
 
-To keep the example simple, we are only going to specify the concurrency in this example.
+To keep it simple, we are only going to specify the concurrency in this example.
 
 ```go
 // workers.go

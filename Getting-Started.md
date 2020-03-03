@@ -110,7 +110,7 @@ In `workers.go`, we'll create a `asynq.Background` instance to start the workers
 `NewBackground` function takes `RedisConnOpt` and `Config`.
 
 `Config` has quite a few fields to configure how the background task processing should behave.  
-You can take a look at documentation on `Config` to see all the available config options.
+You can take a look at the documentation on `Config` to see all the available config options.
 
 To keep the example simple, we are only going to specify the concurrency in this example.
 

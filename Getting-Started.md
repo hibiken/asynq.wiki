@@ -182,7 +182,7 @@ func main() {
 We could keep adding cases to this handler function, but in a realistic application, it's convenient to define the logic for each case in a separate function.
 
 To refactor our code, let's use `ServeMux` to create our handler.
-Just like the `ServeMux` from `"net/http"` package, you register handler by calling `Handle` or `HandleFunc`. `ServeMux` satisfies `Handler` interface, so that you can pass to `(*Background).Run`. 
+Just like the `ServeMux` from `"net/http"` package, you register a handler by calling `Handle` or `HandleFunc`. `ServeMux` satisfies the `Handler` interface, so that you can pass it to `(*Background).Run`. 
 
 ```go
 // workers.go

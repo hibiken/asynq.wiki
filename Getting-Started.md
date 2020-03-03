@@ -70,7 +70,7 @@ In `client.go`, we are going to create a few tasks and enqueue them using `asynq
 
 To create a task, use `NewTask` function and pass type and payload for the task.
 
-`asynq.Client` supports three methods `Enqueue`, `EnqueueIn`, and `EnqueueAt`.  
+`asynq.Client` supports three methods for scheduling tasks: `Enqueue`, `EnqueueIn`, and `EnqueueAt`.  
 Use `client.Enqueue` to enqueue tasks to be processed immediately.  
 Use `client.EnqueueIn` or `client.EnqueueAt` to schedule tasks to be processed in the future.
 

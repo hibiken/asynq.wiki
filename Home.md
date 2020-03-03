@@ -1,4 +1,4 @@
-Asynq provides small but powerful APIs for asynchronous task processing in Go.
+Asynq provides small but powerful APIs for asynchronous distributed task processing in Go.
 
 This wiki is a complete guide to the library and all of its features.
 

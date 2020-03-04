@@ -259,6 +259,58 @@ You should be able to see some text printed in your terminal indicating that the
 
 You can run the `client` again to see how workers pick up the tasks and process them.
 
+### Task Retry
+
+It's not uncommon that a task doesn't get processed successfully at the first attempt. By default, a failed task will be retried with exponential backoff up to 25 times. 
+Let's update our handler to return an error to simulate an unsuccessful case.
+
+```go
+// workers.go
+func sendWelcomeEmail(ctx context.Context, t *asynq.Task) error {
+    id, err := t.Payload.GetInt("user_id")
+    if err != nil {
+        return err
+    }
+    fmt.Printf("Attempting to Send Welcome Email to User %d...\n", id)
+    return fmt.Errorf("could not send email to the user") // <-- Return error 
+}
+```
+
+Let's restart our workers program and enqueue a task.
+
+```sh
+go run workers/workers.go
+
+go run client/client.go
+```
+
+If you are running `asynqmon stats`, you should be able to see that there's a task in the **Retry** state.
+
+To inspect which tasks are in retry state, you can run
+
+```sh
+asynqmon ls retry
+```
+
+This will list all the task that will be retried in the future. The output includes ETA of the task's next execution. 
+
+Once a task exhausts its retry count, the task will transition to the **Dead** state and won't be retried (You can still manually enqueue dead tasks by running `asynqmon enq` command). 
+
+Let's fix our handler before we wrap up this tutorial.
+
+```go
+func sendWelcomeEmail(ctx context.Context, t *asynq.Task) error {
+    id, err := t.Payload.GetInt("user_id")
+    if err != nil {
+        return err
+    }
+    fmt.Printf("ASend Welcome Email to User %d\n", id)
+    return nil 
+}
+```
+
+Now that we fixed the handler, task will be processed successfully at the next attempt!
+
 This was a whirlwind tour of `asynq` basics. To learn more about all of its features such as **[priority queues](https://github.com/hibiken/asynq/wiki/Priority-Queues)** and **[custom retry](https://github.com/hibiken/asynq/wiki/Task-Retry)**, see our [Wiki page](https://github.com/hibiken/asynq/wiki).
 
 Thanks for reading!

@@ -33,10 +33,10 @@ client := asynq.NewClient(redis)
 task := asynq.NewTask("send_notification", map[string]interface{}{"user_id": 42})
 
 // Specify a task to use "critical" queue using `asynq.Queue` option.
-err := client.Schedule(task, time.Now(), asynq.Queue("critical"))
+err := client.Enqueue(task, asynq.Queue("critical"))
 
 // By default, task will be enqueued to "default" queue.
-err = client.Schedule(task, time.Now())
+err = client.Enqueue(task)
 ```
 
 We can inspect queues with `asynqmon stats` command.

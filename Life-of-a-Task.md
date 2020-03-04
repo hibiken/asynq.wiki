@@ -15,15 +15,15 @@ Here's the list of different lifecycle states:
 Let's use an example to look at different lifecycle states.
 
 ```go
-// Task 1 : Schedule to be processed 24 hours later.
-client.Schedule(task1, time.Now().Add(24 * time.Hour))
+// Task 1 : Schedule to be enqueued 24 hours later.
+client.EnqueueIn(24*time.Hour, task1)
 
-// Task 2 : Schedule to be processed immediately.
-client.Schedule(task2, time.Now())
+// Task 2 : Schedule to be enqueued immediately.
+client.Enqueue(task2)
 ```
 
-In this example, `task1` will stay in the *scheduled* state for the next 24 hours. After 24 hours, it will transition to the *enqueued* state and then to the *in-progress* state. If the processing of the task is successful then the task data is removed from Redis. If the processing of the task was *NOT* successful (i.e. handler returned non-nil error OR panicked), then the task will transition to *retry* state to be retried later.
-After some delay, the task will transition to the *enqueued* state again and then to the *in-progress*. This loop will continues until either task gets processed successfully OR task exhausts all of its retry count. In the latter case, the task will transition to the *dead* state.
+In this example, `task1` will stay in the *scheduled* state for the next 24 hours. After 24 hours, it will transition to the *enqueued* state and then to the *in-progress* state. If the task was processed successfully then the task data is removed from Redis. If the task was *NOT* processed successfully (i.e. handler returned an error OR panicked), then the task will transition to the *retry* state to be retried later.
+After some delay, the task will transition to the *enqueued* state again and then to the *in-progress*. This loop will continues until either the task gets processed successfully OR the task exhausts all of its retry count. In the latter case, the task will transition to the *dead* state.
 
 The only difference between `task2` and `task1` in the example is that `task2` will skip the **scheduled** state and goes directly to the **enqueued** state. 
 

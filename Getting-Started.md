@@ -131,11 +131,9 @@ func main() {
 The argument to `(*asynq.Background).Run` is an interface `asynq.Handler` which has one method `ProcessTask`.
 
 ```go
-// ProcessTask should return nil if the processing of a task
-// is successful.
+// ProcessTask should return nil if the task was processed successfully.
 //
-// If ProcessTask return a non-nil error or panics, the task
-// will be retried.
+// If ProcessTask return a non-nil error or panics, the task will be retried again later.
 type Handler interface {
     ProcessTask(context.Context, *Task) error
 }

@@ -30,7 +30,7 @@ Before we start writing code, let's review a few core types that we'll use in bo
 ### Redis Connection Option
 Asynq uses Redis as a message broker.  
 Both `client.go` and `workers.go` needs to connect to Redis to write and read from it. 
-We are going to use `RedisClientOpt` specify how to connect to the local Redis instance.
+We are going to use `RedisClientOpt` to specify how to connect to the local Redis instance.
 
 ```go
 var redis = &asynq.RedisClientOpt{

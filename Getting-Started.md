@@ -304,7 +304,7 @@ func sendWelcomeEmail(ctx context.Context, t *asynq.Task) error {
     if err != nil {
         return err
     }
-    fmt.Printf("ASend Welcome Email to User %d\n", id)
+    fmt.Printf("Send Welcome Email to User %d\n", id)
     return nil 
 }
 ```

@@ -10,7 +10,7 @@ In this tutorial, we are going to write two programs, `client` and `workers`.
 **This guide assumes that you are running a Redis server at `localhost:6379`**.
 Before we start, make sure you have Redis installed and running.
 
-Let's start off by creating our two main files.
+Let's start by creating our two main files.
 
 ```sh
 mkdir quickstart && cd quickstart
@@ -19,7 +19,7 @@ mkdir client workers
 touch client/client.go workers/workers.go
 ```
 
-And import `asynq` package.
+And install `asynq` package.
 
 ```sh
 go get -u github.com/hibiken/asynq
@@ -29,7 +29,7 @@ Before we start writing code, let's review a few core types that we'll use in bo
 
 ### Redis Connection Option
 Asynq uses Redis as a message broker.  
-Both `client.go` and `workers.go` needs to connect to Redis to write and read from it. 
+Both `client.go` and `workers.go` need to connect to Redis to write and read from it. 
 We are going to use `RedisClientOpt` to specify how to connect to the local Redis instance.
 
 ```go
@@ -51,7 +51,7 @@ Which has two fields: `Type` and `Payload`.
 ```go
 // Task represents a task to be performed.
 type Task struct {
-    // Type indicates the type of task to be performed.
+    // Type indicates the type of a task to be performed.
     Type string
 
     // Payload holds data needed to perform the task.
@@ -83,7 +83,7 @@ func main() {
     client := asynq.NewClient(r)
 
     // Create a task with typename and payload.
-    t1 := asynq.NewTask("email:signup", map[string]interface{}{"user_id": 42})
+    t1 := asynq.NewTask("email:welcome", map[string]interface{}{"user_id": 42})
 
     t2 := asynq.NewTask("email:reminder", map[string]interface{}{"user_id": 42})
 
@@ -109,7 +109,7 @@ In `workers.go`, we'll create a `asynq.Background` instance to start the workers
 
 `NewBackground` function takes `RedisConnOpt` and `Config`.
 
-`Config` has quite a few fields to configure how the background task processing should behave.  
+`Config` is used to configure how the background task processing should behave.  
 You can take a look at the documentation on `Config` to see all the available config options.
 
 To keep it simple, we are only going to specify the concurrency in this example.
@@ -144,7 +144,7 @@ The simplest way to implement a handler is to define a function with the same si
 ```go
 func handler(ctx context.Context, t *asynq.Task) error {
     switch t.Type {
-    case "email:signup":
+    case "email:welcome":
         id, err := t.Payload.GetInt("user_id")
         if err != nil {
             return err
@@ -193,7 +193,7 @@ func main() {
     })
 
     mux := asynq.NewServeMux()
-    mux.HandleFunc("email:signup", sendWelcomeEmail)
+    mux.HandleFunc("email:welcome", sendWelcomeEmail)
     mux.HandleFunc("email:reminder", sendReminderEmail)
 
     bg.Run(mux)
@@ -217,8 +217,104 @@ func sendReminderEmail(ctx context.Context, t *asynq.Task) error {
     return nil
 }
 ```
+Now that we've extracted functions to handle each task types, the code looks a bit more organized.
+However, the code is a bit too implicit, we have these string values for task types and payload keys that should be encapsulated in a cohesive package. Let's refactor our code by writing a package that encapsulates task creations and handling. We'll simply create a package called `tasks`.
 
-And that's it for the workers program.
+```sh
+mkdir tasks && touch tasks/tasks.go
+```
+
+```go
+package tasks
+
+import (
+    "fmt"
+   
+    "github.com/hibiken/asynq"
+)
+
+// A list of task types.
+const (
+    WelcomeEmail  = "email:welcome"
+    ReminderEmail = "email:reminder"
+)
+
+func NewWelcomeEmailTask(id int) *asynq.Task {
+    payload := map[string]interface{"user_id": id}
+    return asynq.NewTask(WelcomeEmail, payload)
+}
+
+func NewReminderEmailTask(id int) *asynq.Task {
+    payload := map[string]interface{"user_id": id}
+    return asynq.NewTask(ReminderEmail, payload)
+}
+
+func HandleWelcomeEmailTask(ctx context.Context, t *asynq.Task) error {
+    id, err := t.Payload.GetInt("user_id")
+    if err != nil {
+        return err
+    }
+    fmt.Printf("Send Welcome Email to User %d\n", id)
+    return nil
+}
+
+func HandleReminderEmailTask(ctx context.Context, t *asynq.Task) error {
+    id, err := t.Payload.GetInt("user_id")
+    if err != nil {
+        return err
+    }
+    fmt.Printf("Send Reminder Email to User %d\n", id)
+    return nil
+}
+```
+
+And now we can import this package in both `client.go` and `workers.go`.
+
+```go
+// client.go
+func main() {
+    r := &asynq.RedisClientOpt{
+        Addr: "localhost:6379",
+    }
+    client := asynq.NewClient(r)
+
+    t1 := tasks.NewWelcomeEmailTask(42)
+
+    t2 := tasks.NewReminderEmailTask(42)
+
+    // Process the task immediately.
+    err := client.Enqueue(t1)
+    if err != nil {
+        log.Fatal(err)
+    }
+
+    // Process the task 24 hours later.
+    err = client.EnqueueIn(24*time.Hour, t2)
+    if err != nil {
+        log.Fatal(err)
+    }
+}
+```
+
+```go
+// workers.go
+func main() {
+    r := &asynq.RedisClientOpt{
+        Addr: "localhost:6379",
+    }
+    bg := asynq.NewBackground(r, &asynq.Config{
+        Concurrency: 10,
+    })
+
+    mux := asynq.NewServeMux()
+    mux.HandleFunc(tasks.WelcomeEmail, tasks.HandleWelcomeEmailTask)
+    mux.HandleFunc(tasks.ReminderEmail, tasks.HandleReminderEmailTask)
+
+    bg.Run(mux)
+}
+```
+
+And now the code looks much nicer!
 
 ### Running the Programs
 
@@ -265,8 +361,8 @@ It's not uncommon that a task doesn't get processed successfully at the first at
 Let's update our handler to return an error to simulate an unsuccessful case.
 
 ```go
-// workers.go
-func sendWelcomeEmail(ctx context.Context, t *asynq.Task) error {
+// tasks.go
+func HandleWelcomeEmailTask(ctx context.Context, t *asynq.Task) error {
     id, err := t.Payload.GetInt("user_id")
     if err != nil {
         return err
@@ -299,7 +395,7 @@ Once a task exhausts its retry count, the task will transition to the **Dead** s
 Let's fix our handler before we wrap up this tutorial.
 
 ```go
-func sendWelcomeEmail(ctx context.Context, t *asynq.Task) error {
+func HandleWelcomeEmailTask(ctx context.Context, t *asynq.Task) error {
     id, err := t.Payload.GetInt("user_id")
     if err != nil {
         return err

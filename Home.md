@@ -10,4 +10,5 @@ This wiki is a complete guide to the library and all of its features.
 ### Advanced Topics
 - [Priority Queues](https://github.com/hibiken/asynq/wiki/Priority-Queues)
 - [Task Retry](https://github.com/hibiken/asynq/wiki/Task-Retry)
+- [Unique Tasks](https://github.com/hibiken/asynq/wiki/Unique-Tasks)
 - [Automatic Failover](https://github.com/hibiken/asynq/wiki/Automatic-Failover)

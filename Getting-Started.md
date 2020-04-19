@@ -1,4 +1,4 @@
-### Welcome to the Tour of Asynq!
+### Welcome to a Tour of Asynq!
 
 ![Task Queue Diagram](https://github.com/hibiken/asynq/raw/master/docs/assets/overview.png)
 

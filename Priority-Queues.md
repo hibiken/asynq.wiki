@@ -2,13 +2,13 @@ This page explains how to configure `asynq` background processing to suite your 
 
 ## Weighted Priority Queues
 
-By default, `Background` will create a single queue named "default" to process all your tasks.
+By default, `Server` will create a single queue named "default" to process all your tasks.
 
 If you need to assign a priority to each task, you can create multiple queues with different priority level.
 
 Example:
 ```go
-bg := asynq.NewBackground(redis, &asynq.Config{
+srv := asynq.NewServer(redis, asynq.Config{
     Concurrency: 10,
     Queues: map[string]uint{
         "critical": 6,
@@ -39,9 +39,9 @@ err := client.Enqueue(task, asynq.Queue("critical"))
 err = client.Enqueue(task)
 ```
 
-We can inspect queues with `asynqmon stats` command.
+We can inspect queues with `asynq stats` command.
 
-![Output of asynqmon stats command](https://github.com/hibiken/asynq/blob/master/docs/assets/asynqmon_stats.gif?raw=true)
+![Output of asynq stats command](https://github.com/hibiken/asynq/blob/master/docs/assets/asynq_stats.gif?raw=true)
 
 You can see the number of tasks in each queue in the "QUEUES" section of the output.
 
@@ -51,7 +51,7 @@ If you need to create multiple queues and need to process all tasks in one queue
 
 Example:
 ```go
-bg := asynq.NewBackground(redis, &asynq.Config{
+srv := asynq.NewServer(redis, asynq.Config{
     Concurrency: 10,
     Queues: map[string]uint{
         "critical": 3,

@@ -11,7 +11,7 @@ You can specify how many times a task can be retried using `asynq.MaxRetry` opti
 
 Example:
 ```go
-client.Schedule(task, time.Now(), asynq.MaxRetry(5))
+client.Enqueue(task, asynq.MaxRetry(5))
 ```
 This specifies that the `task` should be retired up to five times.
 
@@ -31,7 +31,7 @@ RetryDelayFunc func(n int, e error, t *asynq.Task) time.Duration
 
 Example:
 ```go
-bg := asynq.NewBackground(redis, &asynq.Config{
+srv := asynq.NewServer(redis, asynq.Config{
     Concurrency: 20,
     RetryDelayFunc: func(n int, e error, t *asynq.Task) time.Duration {
         return 2 * time.Second

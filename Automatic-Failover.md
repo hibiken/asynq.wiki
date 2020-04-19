@@ -23,7 +23,7 @@ client := asynq.NewClient(redis)
 
 // ...
 
-bg := asynq.NewBackground(redis, &asynq.Config{ Concurrency: 10 })
+srv := asynq.NewServer(redis, asynq.Config{ Concurrency: 10 })
 ```
 
 With this setup, when your Redis master goes down, Sentinels will start a failover process and `asynq` will be notified of the new master and background task processing will continue to work 👍.

@@ -1,6 +1,6 @@
 ### Welcome to the Tour of Asynq!
 
-![Task Queue Diagram](https://github.com/hibiken/asynq/raw/master/docs/assets/task-queue.png)
+![Task Queue Diagram](https://github.com/hibiken/asynq/raw/master/docs/assets/overview.png)
 
 In this tutorial, we are going to write two programs, `client` and `workers`.
 
@@ -33,7 +33,7 @@ Both `client.go` and `workers.go` need to connect to Redis to write and read fro
 We are going to use `RedisClientOpt` to specify how to connect to the local Redis instance.
 
 ```go
-var redis = &asynq.RedisClientOpt{
+var redis = asynq.RedisClientOpt{
     Addr: "localhost:6379",
     // Omit if no password is required
     Password: "mypassword",
@@ -77,9 +77,7 @@ Use `client.EnqueueIn` or `client.EnqueueAt` to schedule tasks to be processed i
 ```go
 // client.go
 func main() {
-    r := &asynq.RedisClientOpt{
-        Addr: "localhost:6379",
-    }
+    r := asynq.RedisClientOpt{Addr: "localhost:6379"}
     client := asynq.NewClient(r)
 
     // Create a task with typename and payload.
@@ -105,11 +103,11 @@ That's all we need for the client program :)
 
 ### Workers Program
 
-In `workers.go`, we'll create a `asynq.Background` instance to start the workers.
+In `workers.go`, we'll create a `asynq.Server` instance to start the workers.
 
-`NewBackground` function takes `RedisConnOpt` and `Config`.
+`NewServer` function takes `RedisConnOpt` and `Config`.
 
-`Config` is used to configure how the background task processing should behave.  
+`Config` is used to configure how the task processing should behave.  
 You can take a look at the documentation on `Config` to see all the available config options.
 
 To keep it simple, we are only going to specify the concurrency in this example.
@@ -117,18 +115,18 @@ To keep it simple, we are only going to specify the concurrency in this example.
 ```go
 // workers.go
 func main() {
-    r := &asynq.RedisClientOpt{
-        Addr: "localhost:6379",
-    }
-    bg := asynq.NewBackground(r, &asynq.Config{
+    r := asynq.RedisClientOpt{Addr: "localhost:6379"}
+    srv := asynq.NewServer(r, asynq.Config{
         Concurrency: 10,
     })
 
-    bg.Run(handler)
+    if err := srv.Run(handler); err != nil {
+        log.Fatal(err)
+    }
 }
 ```
 
-The argument to `(*asynq.Background).Run` is an interface `asynq.Handler` which has one method `ProcessTask`.
+The argument to `(*Server).Run` is an interface `asynq.Handler` which has one method `ProcessTask`.
 
 ```go
 // ProcessTask should return nil if the task was processed successfully.
@@ -165,30 +163,28 @@ func handler(ctx context.Context, t *asynq.Task) error {
 }
 
 func main() {
-    r := &asynq.RedisClientOpt{
-        Addr: "localhost:6379",
-    }
-    bg := asynq.NewBackground(r, &asynq.Config{
+    r := asynq.RedisClientOpt{Addr: "localhost:6379"}
+    srv := asynq.NewServer(r, asynq.Config{
         Concurrency: 10,
     })
 
     // Use asynq.HandlerFunc adapter for a handler function
-    bg.Run(asynq.HandlerFunc(handler))
+    if err := srv.Run(asynq.HandlerFunc(handler)); err != nil {
+        log.Fatal(err)
+    }
 }
 ```
 
 We could keep adding cases to this handler function, but in a realistic application, it's convenient to define the logic for each case in a separate function.
 
 To refactor our code, let's use `ServeMux` to create our handler.
-Just like the `ServeMux` from `"net/http"` package, you register a handler by calling `Handle` or `HandleFunc`. `ServeMux` satisfies the `Handler` interface, so that you can pass it to `(*Background).Run`. 
+Just like the `ServeMux` from `"net/http"` package, you register a handler by calling `Handle` or `HandleFunc`. `ServeMux` satisfies the `Handler` interface, so that you can pass it to `(*Server).Run`. 
 
 ```go
 // workers.go
 func main() {
-    r := &asynq.RedisClientOpt{
-        Addr: "localhost:6379",
-    }
-    bg := asynq.NewBackground(r, &asynq.Config{
+    r := asynq.RedisClientOpt{Addr: "localhost:6379"}
+    srv := asynq.Server(r, asynq.Config{
         Concurrency: 10,
     })
 
@@ -196,7 +192,9 @@ func main() {
     mux.HandleFunc("email:welcome", sendWelcomeEmail)
     mux.HandleFunc("email:reminder", sendReminderEmail)
 
-    bg.Run(mux)
+    if err := srv.Run(mux); err != nil {
+        log.Fatal(err)
+    }
 }
 
 func sendWelcomeEmail(ctx context.Context, t *asynq.Task) error {
@@ -273,9 +271,7 @@ And now we can import this package in both `client.go` and `workers.go`.
 ```go
 // client.go
 func main() {
-    r := &asynq.RedisClientOpt{
-        Addr: "localhost:6379",
-    }
+    r := asynq.RedisClientOpt{Addr: "localhost:6379"}
     client := asynq.NewClient(r)
 
     t1 := tasks.NewWelcomeEmailTask(42)
@@ -299,10 +295,8 @@ func main() {
 ```go
 // workers.go
 func main() {
-    r := &asynq.RedisClientOpt{
-        Addr: "localhost:6379",
-    }
-    bg := asynq.NewBackground(r, &asynq.Config{
+    r := asynq.RedisClientOpt{Addr: "localhost:6379"}
+    srv := asynq.NewServer(r, asynq.Config{
         Concurrency: 10,
     })
 
@@ -310,7 +304,9 @@ func main() {
     mux.HandleFunc(tasks.WelcomeEmail, tasks.HandleWelcomeEmailTask)
     mux.HandleFunc(tasks.ReminderEmail, tasks.HandleReminderEmailTask)
 
-    bg.Run(mux)
+    if err := srv.Run(mux); err != nil {
+        log.Fatal(err)
+    }
 }
 ```
 
@@ -327,10 +323,10 @@ go run client/client.go
 
 This will create two tasks: One that should be processed immediately and another to be processed 24 hours later.
 
-Let's use `asynqmon` tool to inspect the tasks.
+Let's use `asynq` CLI to inspect the tasks.
 
 ```sh
-asynqmon stats
+asynq stats
 ```
 
 You should be able to see that there's one task in **Enqueued** state and another in **Scheduled** state.
@@ -340,7 +336,7 @@ You should be able to see that there's one task in **Enqueued** state and anothe
 Let's run `asynqmon` with the `watch` command so that we can continuously run the command to see the changes.
 
 ```sh
-watch -n 3 asynqmon stats # Runs `asynqmon stats` every 3 seconds
+watch -n 3 asynq stats # Runs `asynq stats` every 3 seconds
 ```
 
 And finally, let's start the `workers` program to process tasks.
@@ -380,17 +376,17 @@ go run workers/workers.go
 go run client/client.go
 ```
 
-If you are running `asynqmon stats`, you should be able to see that there's a task in the **Retry** state.
+If you are running `asynq stats`, you should be able to see that there's a task in the **Retry** state.
 
 To inspect which tasks are in retry state, you can run
 
 ```sh
-asynqmon ls retry
+asynq ls retry
 ```
 
 This will list all the task that will be retried in the future. The output includes ETA of the task's next execution. 
 
-Once a task exhausts its retry count, the task will transition to the **Dead** state and won't be retried (You can still manually enqueue dead tasks by running `asynqmon enq` command). 
+Once a task exhausts its retry count, the task will transition to the **Dead** state and won't be retried (You can still manually enqueue dead tasks by running `asynq enq` command). 
 
 Let's fix our handler before we wrap up this tutorial.
 

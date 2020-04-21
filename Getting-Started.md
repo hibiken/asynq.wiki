@@ -5,7 +5,7 @@
 In this tutorial, we are going to write two programs, `client` and `workers`.
 
 - `client.go` will create and schedule tasks to be processed asynchronously by the background workers.
-- `workers.go` will start multiple concurrent workers which process the tasks created by the client.
+- `workers.go` will start multiple concurrent workers to process the tasks created by the client.
 
 **This guide assumes that you are running a Redis server at `localhost:6379`**.
 Before we start, make sure you have Redis installed and running.
@@ -120,6 +120,7 @@ func main() {
         Concurrency: 10,
     })
 
+    // NOTE: We'll cover what this `handler` is in the section below.
     if err := srv.Run(handler); err != nil {
         log.Fatal(err)
     }
@@ -131,7 +132,7 @@ The argument to `(*Server).Run` is an interface `asynq.Handler` which has one me
 ```go
 // ProcessTask should return nil if the task was processed successfully.
 //
-// If ProcessTask return a non-nil error or panics, the task will be retried again later.
+// If ProcessTask returns a non-nil error or panics, the task will be retried again later.
 type Handler interface {
     ProcessTask(context.Context, *Task) error
 }
@@ -238,12 +239,12 @@ const (
 )
 
 func NewWelcomeEmailTask(id int) *asynq.Task {
-    payload := map[string]interface{"user_id": id}
+    payload := map[string]interface{}{"user_id": id}
     return asynq.NewTask(WelcomeEmail, payload)
 }
 
 func NewReminderEmailTask(id int) *asynq.Task {
-    payload := map[string]interface{"user_id": id}
+    payload := map[string]interface{}{"user_id": id}
     return asynq.NewTask(ReminderEmail, payload)
 }
 
@@ -333,7 +334,7 @@ You should be able to see that there's one task in **Enqueued** state and anothe
 
 **Note**: To learn more about the meaning of each state, check out [Life of a Task](https://github.com/hibiken/asynq/wiki/Life-of-a-Task).
 
-Let's run `asynqmon` with the `watch` command so that we can continuously run the command to see the changes.
+Let's run `asynq stats` with the `watch` command so that we can continuously run the command to see the changes.
 
 ```sh
 watch -n 3 asynq stats # Runs `asynq stats` every 3 seconds
@@ -349,7 +350,7 @@ go run workers/workers.go
 
 You should be able to see some text printed in your terminal indicating that the task was processed successfully.
 
-You can run the `client` again to see how workers pick up the tasks and process them.
+You can run the `client` program again to see how workers pick up the tasks and process them.
 
 ### Task Retry
 

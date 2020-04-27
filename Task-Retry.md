@@ -7,13 +7,22 @@ If a task exhausts all of its retry count (default: 25), then the task will tran
 
 ## Customize Task Retry
 
-You can specify how many times a task can be retried using `asynq.MaxRetry` option when scheduling a task.
+You can specify how many times a task can be retried using `asynq.MaxRetry` option when queueing a task.
 
 Example:
 ```go
 client.Enqueue(task, asynq.MaxRetry(5))
 ```
 This specifies that the `task` should be retired up to five times.
+
+Alternatively, if you want to specify maximum retry count for some task type, you can set it as a default option.
+
+```go
+client.SetDefaultOptions("feed:import", asynq.MaxRetry(5))
+
+task := asynq.NewTask("feed:import, nil)
+client.Enqueue(task) // MaxRetry is set to 5
+```
 
 
 ## Customize Retry Delay

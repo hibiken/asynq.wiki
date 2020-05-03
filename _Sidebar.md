@@ -9,5 +9,6 @@
 
 - [Priority Queues](https://github.com/hibiken/asynq/wiki/Priority-Queues)
 - [Task Retry](https://github.com/hibiken/asynq/wiki/Task-Retry)
+- [Timeout, Cancelation](https://github.com/hibiken/asynq/wiki/Task-Timeout-and-Cancelation)
 - [Unique Task](https://github.com/hibiken/asynq/wiki/Unique-Tasks)
 - [Automatic Failover](https://github.com/hibiken/asynq/wiki/Automatic-Failover)

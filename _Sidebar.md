@@ -1,6 +1,7 @@
 **Basics**
 
 - [Getting Started](https://github.com/hibiken/asynq/wiki/Getting-Started)
+- [Handler Deep Dive](https://github.com/hibiken/asynq/wiki/Handler-Deep-Dive)
 - [Life of a Task](https://github.com/hibiken/asynq/wiki/Life-of-a-Task)
 - [Signals](https://github.com/hibiken/asynq/wiki/Signals)
 

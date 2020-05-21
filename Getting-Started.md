@@ -185,7 +185,7 @@ Just like the `ServeMux` from `"net/http"` package, you register a handler by ca
 // workers.go
 func main() {
     r := asynq.RedisClientOpt{Addr: "localhost:6379"}
-    srv := asynq.Server(r, asynq.Config{
+    srv := asynq.NewServer(r, asynq.Config{
         Concurrency: 10,
     })
 

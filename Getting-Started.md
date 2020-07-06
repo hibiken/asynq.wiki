@@ -29,7 +29,7 @@ Before we start writing code, let's review a few core types that we'll use in bo
 
 ### Redis Connection Option
 Asynq uses Redis as a message broker.  
-Both `client.go` and `workers.go` need to connect to Redis to write and read from it. 
+Both `client.go` and `workers.go` need to connect to Redis to write to and read from it. 
 We are going to use `RedisClientOpt` to specify how to connect to the local Redis instance.
 
 ```go
@@ -86,20 +86,22 @@ func main() {
     t2 := asynq.NewTask("email:reminder", map[string]interface{}{"user_id": 42})
 
     // Process the task immediately.
-    err := client.Enqueue(t1)
+    res, err := client.Enqueue(t1)
     if err != nil {
         log.Fatal(err)
     }
+    fmt.Printf("result: %+v\n", res)
 
     // Process the task 24 hours later.
-    err = client.EnqueueIn(24*time.Hour, t2)
+    res, err = client.EnqueueIn(24*time.Hour, t2)
     if err != nil {
         log.Fatal(err)
     }
+    fmt.Printf("result: %+v\n", res)
 }
 ```
 
-That's all we need for the client program :) 
+That's all we need for the client program. 
 
 ### Workers Program
 
@@ -107,7 +109,7 @@ In `workers.go`, we'll create a `asynq.Server` instance to start the workers.
 
 `NewServer` function takes `RedisConnOpt` and `Config`.
 
-`Config` is used to configure how the task processing should behave.  
+`Config` is used to tune the server's task processing behavior.  
 You can take a look at the documentation on `Config` to see all the available config options.
 
 To keep it simple, we are only going to specify the concurrency in this example.
@@ -281,16 +283,18 @@ func main() {
     t2 := tasks.NewReminderEmailTask(42)
 
     // Process the task immediately.
-    err := client.Enqueue(t1)
+    res, err := client.Enqueue(t1)
     if err != nil {
         log.Fatal(err)
     }
+    fmt.Printf("result: %+v\n", res)
 
     // Process the task 24 hours later.
-    err = client.EnqueueIn(24*time.Hour, t2)
+    res, err = client.EnqueueIn(24*time.Hour, t2)
     if err != nil {
         log.Fatal(err)
     }
+    fmt.Printf("result: %+v\n", res)
 }
 ```
 

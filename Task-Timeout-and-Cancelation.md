@@ -45,25 +45,6 @@ func myHandler(ctx context.Context, task *asynq.Task) error {
 }
 ```
 
-Another pattern that might be useful is to write a middleware function to check if the task deadline has been passed, and return an error if it's already exceeded the deadline.  
-
-```go
-func deadlineMiddleware(next asynq.Handler) asynq.Handler {
-    return asynq.HandlerFunc(func(ctx context.Context, t *asynq.Task) error {
-        log.Printf("Checking context deadline for %q", t.Type)
-        select {
-        case <-ctx.Done():
-            return ctx.Err()
-        default:
-        }
-        return next.ProcessTask(ctx, t)
-    })
-}
-
-mux := NewServeMux()
-mux.Use(deadlineMiddleware)
-```
-
 ## Cancel tasks manually via CLI
 
 `asynq` CLI has the `cancel` command which takes the ID of the task to cancel in-progress tasks.  

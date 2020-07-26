@@ -2,7 +2,10 @@ I recommend using a tool to monitor your worker processes in production to ensur
 
 Asynq `Handler` interface and `ServeMux` can be instrumented with metrics tracking code.
 
-Here is an example of using [Prometheus](https://prometheus.io) to track important metrics such as:
+Here is an example of using [Prometheus](https://prometheus.io) to track important metrics.
+We can instrument our code to track additional application specific metrics as well as the default metrics (e.g. memory, cpu) tracked by prometheus.
+
+Application specific metrics we are tracking in the example code below:
 * Total Number of tasks processed (both successfully and failed)
 * Number of failed tasks
 * Number of tasks currently being processed.

@@ -1,3 +1,5 @@
+I recommend using a tool to monitor your worker processes in production to ensure they are always up and aren't using too much memory or CPU.
+
 Asynq `Handler` interface and `ServeMux` can be instrumented with metrics tracking code.
 
 Here is an example of using [Prometheus](https://prometheus.io) to track important metrics such as:

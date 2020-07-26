@@ -14,3 +14,4 @@ This wiki is a complete guide to the library and all of its features.
 - [Timeout, Cancelation](https://github.com/hibiken/asynq/wiki/Task-Timeout-and-Cancelation)
 - [Unique Tasks](https://github.com/hibiken/asynq/wiki/Unique-Tasks)
 - [Automatic Failover](https://github.com/hibiken/asynq/wiki/Automatic-Failover)
+- [Monitoring and Alerting](https://github.com/hibiken/asynq/wiki/Monitoring-and-Alerting)

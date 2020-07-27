@@ -71,7 +71,6 @@ func main() {
 	done := make(chan struct{})
 
         // Start metrics server.
-        // Note: Run this in a goroutine because ListenAndServe blocks the thread.
 	go func() {
 		err := metricsSrv.ListenAndServe()
 		if err != nil && err != http.ErrServerClosed {

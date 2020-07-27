@@ -15,102 +15,112 @@ Application specific metrics we are tracking in the example code below:
 package main
 
 import (
-	"context"
-	"log"
-	"net/http"
-	"os"
-	"os/signal"
-	"runtime"
+    "context"
+    "log"
+    "net/http"
+    "os"
+    "os/signal"
+    "runtime"
 
-	"github.com/hibiken/asynq"
-	"github.com/hibiken/asynq/examples/tasks"
-	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/client_golang/prometheus/promauto"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"golang.org/x/sys/unix"
+    "github.com/hibiken/asynq"
+    "github.com/hibiken/asynq/examples/tasks"
+    "github.com/prometheus/client_golang/prometheus"
+    "github.com/prometheus/client_golang/prometheus/promauto"
+    "github.com/prometheus/client_golang/prometheus/promhttp"
+    "golang.org/x/sys/unix"
 )
 
 // Metrics variables.
 var (
-	processedCounter = promauto.NewCounter(prometheus.CounterOpts{
-		Name: "processed_tasks_total",
-		Help: "The total number of processed tasks",
-	})
+    processedCounter = promauto.NewCounterVec(
+        prometheus.CounterOpts{
+            Name: "processed_tasks_total",
+            Help: "The total number of processed tasks",
+        },
+        []string{"task_type"},
+    )
 
-	failedCounter = promauto.NewCounter(prometheus.CounterOpts{
-		Name: "failed_tasks_total",
-		Help: "The total number of times processing failed",
-	})
+    failedCounter = promauto.NewCounterVec(
+        prometheus.CounterOpts{
+            Name: "failed_tasks_total",
+	    Help: "The total number of times processing failed",
+	},
+        []string{"task_type"},
+    )
 
-	inProgressGauge = promauto.NewGauge(prometheus.GaugeOpts{
-		Name: "in_progress_tasks",
-		Help: "The number of tasks currently being processed",
-	})
+    inProgressGauge = promauto.NewGaugeVec(
+        prometheus.GaugeOpts{
+	    Name: "in_progress_tasks",
+	    Help: "The number of tasks currently being processed",
+	},
+        []string{"task_type"},
+    )
 )
 
 func metricsMiddleware(next asynq.Handler) asynq.Handler {
-	return asynq.HandlerFunc(func(ctx context.Context, t *asynq.Task) error {
-		inProgressGauge.Inc()
-		err := next.ProcessTask(ctx, t)
-		inProgressGauge.Dec()
-		if err != nil {
-			failedCounter.Inc()
-		}
-		processedCounter.Inc()
-		return err
-	})
+    return asynq.HandlerFunc(func(ctx context.Context, t *asynq.Task) error {
+        inProgressGauge.WithLabelValues(t.Type).Inc()
+        err := next.ProcessTask(ctx, t)
+        inProgressGauge.WithLabelValues(t.Type).Dec()
+	if err != nil {
+	    failedCounter.WithLabelValues(t.Type).Inc()
+	}
+	processedCounter.WithLabelValues(t.Type).Inc()
+	return err
+    })
 }
 
 func main() {
-	httpServeMux := http.NewServeMux()
-	httpServeMux.Handle("/metrics", promhttp.Handler())
-	metricsSrv := &http.Server{
-		Addr:    ":2112",
-		Handler: httpServeMux,
+    httpServeMux := http.NewServeMux()
+    httpServeMux.Handle("/metrics", promhttp.Handler())
+    metricsSrv := &http.Server{
+        Addr:    ":2112",
+	Handler: httpServeMux,
+    }
+    done := make(chan struct{})
+
+    // Start metrics server.
+    go func() {
+        err := metricsSrv.ListenAndServe()
+	if err != nil && err != http.ErrServerClosed {
+	    log.Printf("Error: metrics server error: %v", err)
 	}
-	done := make(chan struct{})
+	close(done)
+    }()
 
-        // Start metrics server.
-	go func() {
-		err := metricsSrv.ListenAndServe()
-		if err != nil && err != http.ErrServerClosed {
-			log.Printf("Error: metrics server error: %v", err)
-		}
-		close(done)
-	}()
+    srv := asynq.NewServer(
+        asynq.RedisClientOpt{Addr: ":6379"},
+	asynq.Config{Concurrency: 20},
+    )
 
-	srv := asynq.NewServer(
-		asynq.RedisClientOpt{Addr: ":6379"},
-		asynq.Config{Concurrency: 20})
+    mux := asynq.NewServeMux()
+    mux.Use(metricsMiddleware)
+    mux.HandleFunc(tasks.TypeEmail, tasks.HandleEmailTask)
 
-	mux := asynq.NewServeMux()
-	mux.Use(metricsMiddleware)
-	mux.HandleFunc(tasks.TypeEmail, tasks.HandleEmailTask)
+    // Start worker server.
+    if err := srv.Start(mux); err != nil {
+        log.Fatalf("could not start server: %v", err)
+    }
 
-	// Start worker server.
-	if err := srv.Start(mux); err != nil {
-		log.Fatalf("could not start server: %v", err)
+    // Wait for termination signal.
+    sigs := make(chan os.Signal, 1)
+    signal.Notify(sigs, unix.SIGTERM, unix.SIGINT, unix.SIGTSTP)
+    for {
+        s := <-sigs
+        if s == unix.SIGTSTP {
+	    srv.Quiet() // Stop processing new tasks
+	    continue
 	}
-
-	// Wait for termination signal.
-	sigs := make(chan os.Signal, 1)
-	signal.Notify(sigs, unix.SIGTERM, unix.SIGINT, unix.SIGTSTP)
-	for {
-		s := <-sigs
-		if s == unix.SIGTSTP {
-			srv.Quiet() // Stop processing new tasks
-			continue
-		}
-		break
-	}
+	break
+    }
 	
-        // Stop worker server.
-	srv.Stop()
+    // Stop worker server.
+    srv.Stop()
 	
-        // Stop metrics server.
-	if err := metricsSrv.Shutdown(context.Background()); err != nil {
-		log.Printf("Error: metrics server shutdown error: %v", err)
-	}
-	<-done
+    // Stop metrics server.
+    if err := metricsSrv.Shutdown(context.Background()); err != nil {
+        log.Printf("Error: metrics server shutdown error: %v", err)
+    }
+    <-done
 }
 ```

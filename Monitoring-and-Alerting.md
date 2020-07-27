@@ -57,7 +57,7 @@ func metricsMiddleware(next asynq.Handler) asynq.Handler {
 			failedCounter.Inc()
 		}
 		processedCounter.Inc()
-		return nil
+		return err
 	})
 }
 

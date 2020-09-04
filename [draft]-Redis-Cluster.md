@@ -4,7 +4,7 @@ This wiki page describes how to use Redis Cluster as a message broker with Asynq
 This wiki assumes that you've read [Redis Cluster Tutorial](https://redis.io/topics/cluster-tutorial), and you have 6 instance Redis Cluster running locally as described in the tutorial.
 
 ### Advantages of using Redis Cluster 
-Advantages of using Redis Cluster as a message broker with Asynq are:
+With Redis cluster, you get
 * Ability to easily shard data across multiple Redis nodes
 * Ability to stay available when some nodes are failing
 * Ability to automatically failover
@@ -19,13 +19,14 @@ In the above diagram, we have 6-instance Redis Cluster (3 masters, 3 slaves) and
 * Master2 (and its replica Slave2) hosts q3.
 * Master3 (and its replica Slave3) hosts q4.
 
-When you enqueue a task using `asynq.Client` you specify the queue with the `Queue` option. And to consume those tasks, you run `asynq.Server` with `Config` which specifies which queues to monitor and consume tasks from.
+When you enqueue a task using `asynq.Client` you can specify the queue with the `Queue` option.  
+And to consume those tasks, you specify the queues to monitor in the `Config` when you run `asynq.Server`
 
 ### Tutorial
 
 In this section, we are going to look at how to use Redis Cluster as a message broker with Asynq.  
-We assume that you are running 6-instance Redis cluster on port 7000-7005 as described in this [Redis Cluster Tutorial](https://redis.io/topics/cluster-tutorial).
-Here's an example redis.conf file:
+We assume that you are running 6-instance Redis cluster on port 7000-7005 as described in this [Redis Cluster Tutorial](https://redis.io/topics/cluster-tutorial).  
+Here's an example `redis.conf` file:
 
 ```
 port 7000
@@ -197,8 +198,8 @@ You should be able to see the message printed from each handler.
 
 ### Redis Nodes and Queues
 
-As we said in the overview section, Asynq shards data by queue. All tasks enqueued to the same queue belongs in the same Redis node.  
-But which Redis node host which queues?  
+As described in the overview section, Asynq shards data by queue. All tasks enqueued to the same queue belongs to the same Redis node.  
+But which Redis node hosts which queues?  
 
 We can use CLI to answer that question.
 
@@ -223,6 +224,6 @@ You can run `redis-cli --cluster reshard` command to move queue from one node to
 ***
 
 This was a quick walkthrough of how to use Redis Cluster with Asynq.
-If you have any questions or feature request, please create an issue on Github.
-Thank you.
+If you have any questions or feature requests, please create an issue on Github.
+Thank you!
 

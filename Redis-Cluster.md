@@ -218,7 +218,7 @@ webhooks       4418             [{d58959f6057ad0911d92d86d1d16dc2242e9ec48 127.0
 notifications  16340            [{c738a8a98c5f5f9161e9563fa739f9c8191b7f1a 127.0.0.1:7002} {18cdaa0712191d74656f08017371df41eeaad5fa 127.0.0.1:7003}]
 ```
 
-You can run `redis-cli --cluster reshard` command to move queue from one node to another.
+You can run `redis-cli --cluster reshard` command to move queue from one node to another. Note that operations may become unavailable for some time during resharding since Asynq uses multi-key operations.
 
 
 ***

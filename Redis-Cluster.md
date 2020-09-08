@@ -207,7 +207,10 @@ We can use CLI to answer that question.
 asynq queue ls --cluster
 ```
 
-This command will print a list of queues along with which redis cluster node the queue belongs and which cluster hash slot it maps to.
+This command will print a list of queues along with:
+- cluster nodes the queue belongs to
+- cluster hash slot the queue maps to
+
 The output may look something like this:
 
 ```sh

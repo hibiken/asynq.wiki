@@ -70,9 +70,8 @@ In `client.go`, we are going to create a few tasks and enqueue them using `asynq
 
 To create a task, use `NewTask` function and pass type and payload for the task.
 
-`asynq.Client` supports three methods for scheduling tasks: `Enqueue`, `EnqueueIn`, and `EnqueueAt`.  
-Use `client.Enqueue` to enqueue tasks to be processed immediately.  
-Use `client.EnqueueIn` or `client.EnqueueAt` to schedule tasks to be processed in the future.
+The [`Enqueue`](https://godoc.org/github.com/hibiken/asynq#Client.Enqueue) method takes a task and any number of options.  
+Use [`ProcessIn`](https://godoc.org/github.com/hibiken/asynq#ProcessIn) or [`ProcessAt`](https://godoc.org/github.com/hibiken/asynq#ProcessAt) option to schedule tasks to be processed in the future.
 
 ```go
 // client.go
@@ -93,7 +92,7 @@ func main() {
     fmt.Printf("result: %+v\n", res)
 
     // Process the task 24 hours later.
-    res, err = client.EnqueueIn(24*time.Hour, t2)
+    res, err = client.Enqueue(t2, asynq.ProcessIn(24*time.Hour))
     if err != nil {
         log.Fatal(err)
     }
@@ -290,7 +289,7 @@ func main() {
     fmt.Printf("result: %+v\n", res)
 
     // Process the task 24 hours later.
-    res, err = client.EnqueueIn(24*time.Hour, t2)
+    res, err = client.Enqueue(t2, asynq.ProcessIn(24*time.Hour))
     if err != nil {
         log.Fatal(err)
     }

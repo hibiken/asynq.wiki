@@ -1,5 +1,3 @@
-**Note: This Wiki page is a draft. Redis Cluster Support is going to be added in the future release. **
-
 This wiki page describes how to use Redis Cluster as a message broker with Asynq.
 This wiki assumes that you've read [Redis Cluster Tutorial](https://redis.io/topics/cluster-tutorial), and you have 6 instance Redis Cluster running locally as described in the tutorial.
 
@@ -11,7 +9,7 @@ With Redis cluster, you get
 
 ### Overview
 
-**TODO: Insert Image here**
+![Cluster Queue Diagram](https://github.com/hibiken/asynq/raw/master/docs/assets/cluster.png)
 
 Asynq shards data by queue.  
 In the above diagram, we have 6-instance Redis Cluster (3 masters, 3 slaves) and 4 queues (q1, q2, q3, q4).

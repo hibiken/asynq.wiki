@@ -18,7 +18,7 @@ In the above diagram, we have 6-instance Redis Cluster (3 masters, 3 slaves) and
 * Master3 (and its replica Slave3) hosts q4.
 
 When you enqueue a task using `asynq.Client` you can specify the queue with the `Queue` option.  
-And to consume those tasks, you specify the queues to monitor in the `Config` when you run `asynq.Server`
+The enqueued tasks will be consumed by `asynq.Server`(s) that are pulling tasks from those queues.
 
 ### Tutorial
 

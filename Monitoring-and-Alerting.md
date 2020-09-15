@@ -147,6 +147,7 @@ func recordMetrics() {
     go func() {
         for {
             time.Sleep(2 * time.Second)
+            // Get current stats of the "email" queue.
             stats, err := inspector.CurrentStats("email")
             if err != nil {
                 log.Printf("Error: Could not get current stat from email queue: %v", err)

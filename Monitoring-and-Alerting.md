@@ -168,7 +168,8 @@ var (
     })
 
     // This gauge indicates the size of the queue backlog.
-    // You should set up alerts, that’ll notify you as soon as this number has reached an unacceptable size. 
+    // You should set up alerts, that’ll notify you as soon as 
+    // this number has reached an unacceptable size. 
     emailQueuePendingTasks = promauto.NewGauge(prometheus.GaugeOpts{
         Name: "email_queue_pending_tasks",
         Help: "The number of pending tasks in email queue",

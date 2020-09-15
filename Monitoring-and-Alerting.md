@@ -124,3 +124,76 @@ func main() {
     <-done
 }
 ```
+
+You can also monitor queues using the [`Inspector`](https://godoc.org/github.com/hibiken/asynq#Inspector).  
+Here's an example of a simple HTTP server that exports queue metrics data to prometheus.  
+
+```go
+package main
+
+import (
+    "log"
+    "net/http"
+    "time"
+
+    "github.com/hibiken/asynq"
+    "github.com/prometheus/client_golang/prometheus"
+    "github.com/prometheus/client_golang/prometheus/promauto"
+    "github.com/prometheus/client_golang/prometheus/promhttp"
+)
+
+func recordMetrics() {
+    inspector := asynq.NewInspector(asynq.RedisClientOpt{Addr: ":6379"})
+    go func() {
+        for {
+            time.Sleep(2 * time.Second)
+            stats, err := inspector.CurrentStats("email")
+            if err != nil {
+                log.Printf("Error: Could not get current stat from email queue: %v", err)
+                continue
+            }
+            emailQueueActiveTasks.Set(float64(stats.Active))
+            emailQueuePendingTasks.Set(float64(stats.Pending))
+            emailQueueScheduledTasks.Set(float64(stats.Scheduled))
+            emailQueueRetryTasks.Set(float64(stats.Retry))
+            emailQueueDeadTasks.Set(float64(stats.Dead))
+        }
+    }()
+}
+
+var (
+    emailQueueActiveTasks = promauto.NewGauge(prometheus.GaugeOpts{
+        Name: "email_queue_active_tasks",
+        Help: "The number of active tasks in email queue",
+    })
+
+    // This gauge indicates the size of the queue backlog.
+    // You should set up alerts, that’ll notify you as soon as this number has reached an unacceptable size. 
+    emailQueuePendingTasks = promauto.NewGauge(prometheus.GaugeOpts{
+        Name: "email_queue_pending_tasks",
+        Help: "The number of pending tasks in email queue",
+    })
+
+    emailQueueScheduledTasks = promauto.NewGauge(prometheus.GaugeOpts{
+        Name: "email_queue_scheduled_tasks",
+        Help: "The number of scheduled tasks in email queue",
+    })
+
+    emailQueueRetryTasks = promauto.NewGauge(prometheus.GaugeOpts{
+        Name: "email_queue_retry_tasks",
+        Help: "The number of retry tasks in email queue",
+    })
+
+    emailQueueDeadTasks = promauto.NewGauge(prometheus.GaugeOpts{
+        Name: "email_queue_dead_tasks",
+        Help: "The number of dead tasks in email queue",
+    })
+)
+
+func main() {
+    recordMetrics()
+
+    http.Handle("/metrics", promhttp.Handler())
+    http.ListenAndServe(":2113", nil)
+}
+```

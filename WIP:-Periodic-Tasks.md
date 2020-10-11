@@ -44,8 +44,8 @@ if err != nil {
 }
 log.Printf("registered an entry: %q\n", entryID)
 
-// You can pass options.
-entryID, err = scheduler.Register("@every 24h", task, asynq.Queue("myqueue")
+// You can also pass options.
+entryID, err = scheduler.Register("@every 24h", task, asynq.Queue("myqueue"))
 if err != nil {
     log.Fatal(err)
 }

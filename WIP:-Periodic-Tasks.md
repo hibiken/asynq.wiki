@@ -71,8 +71,35 @@ The call to `Run` will wait for TERM or INT signal (e.g. Ctrl-C keypress).
 
 ## Error Handling
 
-TODO: write this section
+You can provide a function to handle an error if the scheduler could not enqueue a task.
+
+```go
+function handleEnqueueError(task *asynq.Task, opts []Option, err error) {
+    // your error handling logic
+}
+
+scheduler := asynq.NewScheduler(
+    redisConnOpt, 
+    &asynq.SchedulerOpts{
+        EnqueueErrorHandler: handleEnqueueError,
+    },
+)
+```
 
 ## Inspection via CLI
 
-TODO: write this section
+The CLI has a subcommand `cron` to inspect scheduler entries.
+
+To see all entries from the currently running scheduler, you can run:
+
+```
+asynq cron ls
+```
+
+This command will output a list of entries each with its IDs, Schedule Spec, Next enqueue time, Previous enqueue time.
+
+You can also see a history of each entry by running:
+
+```
+asynq cron history <entryID>
+```

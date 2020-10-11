@@ -5,7 +5,7 @@ In this page, I'll explain how to set timeout or deadline for a task, and how to
 When you enqueue a task with `Client`, you can specify [`Timeout`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#Timeout) or [`Deadline`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#Deadline) as an option, so that if the task doesn't get processed within that timeout or before that deadline, Server can abandon the work to reclaim resources for other tasks.    
 These options will set the timeout, deadline value of the `context.Context`, which gets passed as the first argument to your Handler.  
 
-*Note: The timeout is **relative to the time that Handler started to process the task**. Not to be confused with scheduling of a task, which is done using `(*Client).EnqueueIn`*.  
+*Note: The timeout is **relative to the time that Handler started to process the task**. 
 
 For example, if you have a task that should be completed within 30 seconds, you can set the timeout duration to be `30*time.Second`.
 
@@ -47,11 +47,11 @@ func myHandler(ctx context.Context, task *asynq.Task) error {
 
 ## Cancel tasks manually via CLI
 
-`asynq` CLI has the `cancel` command which takes the ID of the task to cancel in-progress tasks.  
+`asynq` CLI has the `cancel` command which takes the ID of the task to cancel active tasks.  
 You can inspect currently active tasks with `workers` command and grab the ID to cancel a task.
 
 ```sh
-asynq workers # this prints a table which includes task IDs
-asynq cancel [task_id]
+asynq task ls --queue=myqueue --state=active
+asynq task cancel [task_id]
 ```
 

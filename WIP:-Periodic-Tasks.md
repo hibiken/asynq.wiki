@@ -52,7 +52,7 @@ if err != nil {
 log.Printf("registered an entry: %q\n", entryID)
 ```
 
-### Run the Scheduler
+## Run the Scheduler
 
 To starth the scheduler, call `Run` on the scheduler.
 

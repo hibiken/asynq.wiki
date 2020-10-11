@@ -51,3 +51,20 @@ if err != nil {
 }
 log.Printf("registered an entry: %q\n", entryID)
 ```
+
+### Run the Scheduler
+
+To starth the scheduler, call `Run` on the scheduler.
+
+```go
+scheduler := asynq.NewScheduler(redisConnOpt, nil)
+
+// ... Register tasks
+
+if err := scheduler.Run(); err != nil {
+    log.Fatal(err)
+}
+```
+
+The call to `Run` will wait for TERM or INT signal (e.g. Ctrl-C keypress).
+

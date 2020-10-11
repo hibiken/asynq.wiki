@@ -68,3 +68,11 @@ if err := scheduler.Run(); err != nil {
 
 The call to `Run` will wait for TERM or INT signal (e.g. Ctrl-C keypress).
 
+
+## Error Handling
+
+TODO: write this section
+
+## Inspection via CLI
+
+TODO: write this section

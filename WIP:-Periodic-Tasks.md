@@ -1,0 +1,53 @@
+## Overview
+
+You can run a `Scheduler` alongside with the `Server` to process tasks periodically. Scheduler enqueues tasks at regular intervals, that are then executed by available worker servers in the cluster.
+
+You have to ensure only a single scheduler is running for a schedule at a time, otherwise you’d end up with duplicate tasks. Using a centralized approach means the schedule doesn’t have to be synchronized, and the service can operate without using locks.
+
+## Time Zones
+
+The periodic task schedules uses the UTC time zone by default, but you can change the time zone used using the `SchedulerOpts`.
+
+```go
+// Example of using America/Los_Angeles timezone instead of the default UTC timezone.
+loc, err := time.LoadLocation("America/Los_Angeles")
+if err != nil {
+    panic(err)
+}
+scheduler := asynq.NewScheduler(
+    redisConnOpt, 
+    &asynq.SchedulerOpts{
+        Location: loc,
+    },
+)
+```
+
+## Entries
+To enqueue a task periodically you have to register an entry with the scheduler.
+
+```go
+scheduler := asynq.NewScheduler(redisConnOpt, nil)
+
+task := asynq.NewTask("example_task", nil)
+
+// You can use cron spec string to specify the schedule. 
+entryID, err := scheduler.Register("* * * * *", task)
+if err != nil {
+    log.Fatal(err)
+}
+log.Printf("registered an entry: %q\n", entryID)
+
+// You can use "@every <duration>" to specify the interval.
+entryID, err = scheduler.Register("@every 30s", task)
+if err != nil {
+    log.Fatal(err)
+}
+log.Printf("registered an entry: %q\n", entryID)
+
+// You can pass options.
+entryID, err = scheduler.Register("@every 24h", task, asynq.Queue("myqueue")
+if err != nil {
+    log.Fatal(err)
+}
+log.Printf("registered an entry: %q\n", entryID)
+```

@@ -10,6 +10,7 @@
 - [Priority Queues](https://github.com/hibiken/asynq/wiki/Priority-Queues)
 - [Task Retry](https://github.com/hibiken/asynq/wiki/Task-Retry)
 - [Timeout, Cancelation](https://github.com/hibiken/asynq/wiki/Task-Timeout-and-Cancelation)
+- [Periodic Task](https://github.com/hibiken/asynq/wiki/Periodic-Tasks)
 - [Unique Task](https://github.com/hibiken/asynq/wiki/Unique-Tasks)
 - [Redis Cluster](https://github.com/hibiken/asynq/wiki/Redis-Cluster)
 - [Automatic Failover](https://github.com/hibiken/asynq/wiki/Automatic-Failover)

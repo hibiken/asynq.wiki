@@ -16,7 +16,7 @@ type Handler interface {
 
 It's a simple interface and describes the Handler's responsibility succinctly.
 
-This interface is powerful, you can pass **anything** that implements this simple method to run a server.
+The interface is powerful, you can pass **anything** that implements this simple method to run a server.
 
 ## Implementing Interface
  
@@ -109,6 +109,37 @@ Alternatively, if you are using `ServeMux` you can provide middlewares like this
 mux := NewServeMux()
 mux.Use(loggingMiddleware)
 ```
+
+### Grouping middlewares
+
+If you have a situation where you want to apply a middleware to a group of tasks, you can accomplish it by composing multiple `ServeMux` instances. *One limitation is that the tasks in each group need to have the same prefix in their type name*.
+
+**Example:**    
+If you have some tasks process orders and some tasks process products, and you want to apply one shared logic for all "product" tasks and another shared logic for all "order" tasks, you can achieve it like this:
+
+```go
+productHandlers := asynq.NewServeMux()
+productHandlers.Use(productMiddleware) // shared logic for all product tasks
+productHandlers.HandleFunc("product:update", productUpdateTaskHandler)
+// ... register other "product" task handlers
+
+orderHandlers := asynq.NewServeMux()
+orderHandler.Use(orderMiddleware) // shared logic for all order tasks
+orderHandlers.HandleFunc("order:refund", orderRefundTaskHandler)
+// ... register other "order" task handlers.
+
+// Top level handler
+mux := asynq.NewServeMux()
+mux.Use(someGlobalMiddleware) // shared logic for all tasks
+mux.Handle("product:", productHandlers)
+mux.Handle("order:", orderHandlers)
+
+if err := srv.Run(mux); err != nil {
+    log.Fatal(err)
+}
+``` 
+
+
 
 
 

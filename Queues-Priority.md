@@ -1,6 +1,6 @@
 This page explains how to configure `asynq` background processing to suite your needs.
 
-## Weighted Priority Queues
+## Weighted Priority
 
 By default, `Server` will create a single queue named "default" to process all your tasks.
 
@@ -45,7 +45,7 @@ We can inspect queues with `asynq stats` command.
 
 You can see the number of tasks in each queue in the "QUEUES" section of the output.
 
-## Strict Priority Queues
+## Strict Priority
 
 If you need to create multiple queues and need to process all tasks in one queue over other queues, you can use `StrictPriority` option.
 

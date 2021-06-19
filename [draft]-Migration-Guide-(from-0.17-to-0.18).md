@@ -14,4 +14,39 @@ Once you confirmed your CLI is v0.18, then run the `asynq migrate` command again
 **Note**: If you encounter any error during your `asynq migrate`, please restore your data using the backup and report the error at https://github.com/hibiken/asynq/issues. 
 
 ### Update Application Code
-TODO:
+
+#### Step 1 - Update Task Payload
+Task payload data type has changed from `map[string]interface{}` to `[]byte` to access arbitrary bytes. Since all previous payload was encoded in JSON format, you need unmarshal your task payloads with the `json` package for tasks created using asynq0.17 or earlier.
+
+Example:
+```go
+// In v0.17 or earlier version.
+func myHandler(ctx context.Context, task *asynq.Task) error {
+    // Error check skipped for brevity
+    foo, err := task.Payload.GetString("foo")
+    baz, err := task.Payload.GetInt("baz")
+
+    // ...
+}
+
+// In v0.18.
+func myHandler(ctx context.Context, task *asynq.Task) error {
+    // Error check skipped for brevity
+    var payload map[string]interface{}
+    if err := json.Unmarshal(task.Payload(), &payload); err != nil {
+        return err
+    }
+    foo, ok := payload["foo"]
+    baz, ok := payload["baz")
+
+   // ...
+}
+```
+
+
+#### Step 2 - Update Server and Scheduler
+**Note**: The semantics of `Stop` has changed on `Server` to please make sure to update your code if you called `Stop` using the previous versions.
+A few methods on `Server` and `Scheduler` have changed.
+Previously called `Server.Quiet` is now `Server.Stop`.
+Previously called `Server.Stop` is now `Server.Shutdown`.
+Previously called `Scheduler.Stop` is now `Scheduler.Shutdown`.

@@ -1,4 +1,4 @@
-This is a guide to walk you through upgrade from Asynq v0.17 to v0.18.
+This guide walks you through how to upgrade from Asynq v0.17 to v0.18.
 There were a few breaking changes introduced in v0.18 and the following steps should be followed to upgrade from v0.17.
 There are two sections to this guide:
 - Migrate existing tasks and queues in Redis
@@ -21,8 +21,10 @@ Once you confirmed your CLI is v0.18, then run the `asynq migrate` command again
 
 ## Update Application Code
 
+Once the existing data has been updated, the next step is to update your application code. *Note: All changes are documented in the CHANGELOG.
+
 ### Step 4 - Update Task Payload
-Task payload data type has changed from `map[string]interface{}` to `[]byte` to access arbitrary bytes. Since all previous payload was encoded in JSON format, you need unmarshal your task payloads with the `json` package for tasks created using asynq0.17 or earlier.
+Task payload data type has changed from `map[string]interface{}` to `[]byte` to allow arbitrary bytes. Since all previously created tasks' payloads were encoded in JSON format, you need to unmarshal your task payloads with the `json` package for the existing tasks.
 
 Example:
 ```go
@@ -64,7 +66,7 @@ task := asynq.NewTask("my_task", data)
 
 
 ### Step 5 - Update Server and Scheduler
-**Note**: The semantics of `Stop` has changed on `Server` to please make sure to update your code if you called `Stop` using the previous versions.  
+**Important Note**: The semantics of `Stop` has changed in `Server` so please make sure to update your code if you called `Stop` using the previous versions.  
 
 A few methods on `Server` and `Scheduler` have changed.
 

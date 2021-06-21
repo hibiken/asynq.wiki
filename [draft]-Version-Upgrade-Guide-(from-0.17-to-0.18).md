@@ -7,21 +7,23 @@ There are two sections to this guide:
 ## Migrate Tasks and Queues in Redis
 
 ### Step 1 - Back up your data in Redis
-Firstly, since we will be running destructive commands against existing data, please make sure to create a backup using RDB snapshot file (See  [this tutorial](https://www.digitalocean.com/community/tutorials/how-to-back-up-and-restore-your-redis-data-on-ubuntu-14-04) for how to backup your data).
+First, since we will be running destructive commands against existing data, please make sure to create a backup using RDB snapshot file (See  [this tutorial](https://www.digitalocean.com/community/tutorials/how-to-back-up-and-restore-your-redis-data-on-ubuntu-14-04) for how to back up your data).
 
 ### Step 2 - Install Asynq CLI v0.18
-Once you have created a backup, install the new Asynq CLI (`go get -u github.com/hibiken/asynq/tools/asynq`).  
-Make sure you are using `0.18.x` version of the CLI by running `asynq version`.  
+Once you have created a backup, install the new Asynq CLI by running (`go get -u github.com/hibiken/asynq/tools/asynq`).  
+Make sure you installed the `0.18.x` version of the CLI by running `asynq version`.  
 
 ### Step 3 - Run the migrate command
-Once you confirmed your CLI is v0.18, then run the `asynq migrate` command against your redis db (by default it connects to `localhost:6379` and `db=0`, but you can pass these values via flags: Run `asynq --help` for details).
+Once you confirmed your CLI is v0.18.x, then run the `asynq migrate` command against your redis db (by default it connects to `localhost:6379` and `db=0`, but you can pass these values via flags: Run `asynq --help` for details).
 
-**Note**: If you encounter any error during your `asynq migrate`, please restore your data using the backup and report the error at https://github.com/hibiken/asynq/issues. 
+**Note**: If you encounter any errors in `asynq migrate`, please restore your data using the backup file and report the error at https://github.com/hibiken/asynq/issues. 
 
 
 ## Update Application Code
 
-Once the existing data has been updated, the next step is to update your application code. *Note: All changes are documented in the CHANGELOG.
+Once the existing data has been migrated, the next step is to update your application code.
+
+**Note:** All API changes are documented in the CHANGELOG.
 
 ### Step 4 - Update Task Payload
 Task payload data type has changed from `map[string]interface{}` to `[]byte` to allow arbitrary bytes. Since all previously created tasks' payloads were encoded in JSON format, you need to unmarshal your task payloads with the `json` package for the existing tasks.

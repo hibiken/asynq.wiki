@@ -26,7 +26,7 @@ Once the existing data has been migrated, the next step is to update your applic
 **Note:** All API changes are documented in the CHANGELOG.
 
 ### Step 4 - Update Task Payload
-Task payload data type has changed from `map[string]interface{}` to `[]byte` to allow arbitrary bytes. Since all previously created tasks' payloads were encoded in JSON format, you need to unmarshal your task payloads with the `json` package for the existing tasks.
+Task payload data type has changed from `map[string]interface{}` to `[]byte` to allow arbitrary bytes. Since all previously created tasks' payloads were encoded in JSON, you need to unmarshal your task payloads with the `json` package for the existing tasks.
 
 Example:
 ```go
@@ -53,7 +53,7 @@ func myHandler(ctx context.Context, task *asynq.Task) error {
 }
 ```
 
-Note that this only applies to tasks enqueued using previous version of Asynq. For new tasks, I recommend you define a type for each payload instead of using `map[string]interface{}`.
+Note that this only applies to tasks enqueued using previous version of Asynq. For new tasks, I recommend that you define a type for each payload instead of using `map[string]interface{}`.
 
 Example:
 ```go
@@ -68,7 +68,7 @@ task := asynq.NewTask("my_task", data)
 
 
 ### Step 5 - Update Server and Scheduler
-**Important Note**: The semantics of `Stop` has changed in `Server` so please make sure to update your code if you called `Stop` using the previous versions.  
+**Important Note**: The semantics of `Stop` has changed in `Server` so please make sure to update your code if you called `Stop` with the previous versions.  
 
 A few methods on `Server` and `Scheduler` have changed.
 

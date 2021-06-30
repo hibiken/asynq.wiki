@@ -30,7 +30,7 @@ Before we start writing code, let's review a few core types that we'll use in bo
 ### Redis Connection Option
 Asynq uses Redis as a message broker.  
 Both `client.go` and `workers.go` need to connect to Redis to write to and read from it. 
-We are going to use `RedisClientOpt` to specify how to connect to the local Redis instance.
+We are going to use `RedisClientOpt` to specify the connection to the local Redis instance.
 
 ```go
 var redis = asynq.RedisClientOpt{
@@ -46,21 +46,15 @@ var redis = asynq.RedisClientOpt{
 ### Tasks
 
 In `asynq`, a unit of work is encapsulated in a type called `Task`.
-Which has two fields: `Type` and `Payload`.
+Which conceptually has two fields: `Type` and `Payload`.
 
 ```go
-// Task represents a task to be performed.
-type Task struct {
-    // Type indicates the type of a task to be performed.
-    Type string
+// Type is a string value that indicates the type of the task. 
+func (t *Task) Type() string
 
-    // Payload holds data needed to perform the task.
-    Payload Payload
-}
+// Payload is the data needed for task execution.
+func (t *Task) Payload() []byte
 ```
-
-`Type` is a simple string value that indicates the type of the given task.  
-`Payload` holds data needed for task execution, and you can think of it as `map[string]interface{}`. One important thing to note is that **the payload values have to be serializable**. 
 
 Now that we've taken a look at the core types, let's start writing our programs.
 
@@ -74,29 +68,39 @@ The [`Enqueue`](https://godoc.org/github.com/hibiken/asynq#Client.Enqueue) metho
 Use [`ProcessIn`](https://godoc.org/github.com/hibiken/asynq#ProcessIn) or [`ProcessAt`](https://godoc.org/github.com/hibiken/asynq#ProcessAt) option to schedule tasks to be processed in the future.
 
 ```go
+// Task payload for any email related tasks.
+type EmailTaskPayload struct {
+    // ID for the email recipient.
+    UserID int
+}
+
 // client.go
 func main() {
     r := asynq.RedisClientOpt{Addr: "localhost:6379"}
     client := asynq.NewClient(r)
 
     // Create a task with typename and payload.
-    t1 := asynq.NewTask("email:welcome", map[string]interface{}{"user_id": 42})
+    payload, err := json.Marshal(EmailTaskPayload{UserID: 42})
+    if err != nil {
+        log.Fatal(err)
+    }
+    t1 := asynq.NewTask("email:welcome", payload)
 
-    t2 := asynq.NewTask("email:reminder", map[string]interface{}{"user_id": 42})
+    t2 := asynq.NewTask("email:reminder", payload)
 
     // Process the task immediately.
-    res, err := client.Enqueue(t1)
+    info, err := client.Enqueue(t1)
     if err != nil {
         log.Fatal(err)
     }
-    fmt.Printf("result: %+v\n", res)
+    fmt.Printf("enqueued task info: %+v\n", info)
 
     // Process the task 24 hours later.
-    res, err = client.Enqueue(t2, asynq.ProcessIn(24*time.Hour))
+    info, err = client.Enqueue(t2, asynq.ProcessIn(24*time.Hour))
     if err != nil {
         log.Fatal(err)
     }
-    fmt.Printf("result: %+v\n", res)
+    fmt.Printf("enqueued task info: %+v\n", info)
 }
 ```
 
@@ -145,18 +149,18 @@ The simplest way to implement a handler is to define a function with the same si
 func handler(ctx context.Context, t *asynq.Task) error {
     switch t.Type {
     case "email:welcome":
-        id, err := t.Payload.GetInt("user_id")
-        if err != nil {
+        var p EmailTaskPayload
+        if err := json.Unmarshal(t.Payload(), &p); err != nil {
             return err
         }
-        fmt.Printf("Send Welcome Email to User %d\n", id)
+        fmt.Printf("Send Welcome Email to User %d\n", p.UserID)
 
     case "email:reminder":
-        id, err := t.Payload.GetInt("user_id")
-        if err != nil {
+        var p EmailTaskPayload
+        if err := json.Unmarshal(t.Payload(), &p); err != nil {
             return err
         }
-        fmt.Printf("Send Reminder Email to User %d\n", id)
+        fmt.Printf("Send Reminder Email to User %d\n", p.UserID)
 
     default:
         return fmt.Errorf("unexpected task type: %s", t.Type)
@@ -200,17 +204,17 @@ func main() {
 }
 
 func sendWelcomeEmail(ctx context.Context, t *asynq.Task) error {
-    id, err := t.Payload.GetInt("user_id")
-    if err != nil {
+    var p EmailTaskPayload
+    if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
-    fmt.Printf("Send Welcome Email to User %d\n", id)
+    fmt.Printf("Send Welcome Email to User %d\n", p.UserID)
     return nil
 }
 
 func sendReminderEmail(ctx context.Context, t *asynq.Task) error {
-    id, err := t.Payload.GetInt("user_id")
-    if err != nil {
+    var p EmailTaskPayload
+    if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
     fmt.Printf("Send Reminder Email to User %d\n", id)
@@ -236,35 +240,45 @@ import (
 
 // A list of task types.
 const (
-    WelcomeEmail  = "email:welcome"
-    ReminderEmail = "email:reminder"
+    TypeWelcomeEmail  = "email:welcome"
+    TypeReminderEmail = "email:reminder"
 )
 
-func NewWelcomeEmailTask(id int) *asynq.Task {
-    payload := map[string]interface{}{"user_id": id}
-    return asynq.NewTask(WelcomeEmail, payload)
+// Task payload for any email related tasks.
+type EmailTaskPayload struct {
+    // ID for the email recipient.
+    UserID int
 }
 
-func NewReminderEmailTask(id int) *asynq.Task {
-    payload := map[string]interface{}{"user_id": id}
-    return asynq.NewTask(ReminderEmail, payload)
+func NewWelcomeEmailTask(id int) (*asynq.Task, error) {
+    if _, err := json.Marshal(EmailTaskPayload{UserID: id}); err != nil {
+        return nil, err
+    }
+    return asynq.NewTask(TypeWelcomeEmail, payload), err
+}
+
+func NewReminderEmailTask(id int) (*asynq.Task, error) {
+    if _, err := json.Marshal(EmailTaskPayload{UserID: id}); err != nil {
+        return nil, err
+    }
+    return asynq.NewTask(TypeReminderEmail, payload), err
 }
 
 func HandleWelcomeEmailTask(ctx context.Context, t *asynq.Task) error {
-    id, err := t.Payload.GetInt("user_id")
-    if err != nil {
+    var p EmailTaskPayload  
+    if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
-    fmt.Printf("Send Welcome Email to User %d\n", id)
+    fmt.Printf("Send Welcome Email to User %d\n", p.UserID)
     return nil
 }
 
 func HandleReminderEmailTask(ctx context.Context, t *asynq.Task) error {
-    id, err := t.Payload.GetInt("user_id")
-    if err != nil {
+    var p EmailTaskPayload  
+    if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
-    fmt.Printf("Send Reminder Email to User %d\n", id)
+    fmt.Printf("Send Reminder Email to User %d\n", p.UserID)
     return nil
 }
 ```
@@ -277,37 +291,44 @@ func main() {
     r := asynq.RedisClientOpt{Addr: "localhost:6379"}
     client := asynq.NewClient(r)
 
-    t1 := tasks.NewWelcomeEmailTask(42)
+    t1, err := tasks.NewWelcomeEmailTask(42)
+    if err != nil {
+        log.Fatal(err)
+    }
 
-    t2 := tasks.NewReminderEmailTask(42)
+    t2, err := tasks.NewReminderEmailTask(42)
+    if err != nil {
+        log.Fatal(err)
+    }
 
     // Process the task immediately.
-    res, err := client.Enqueue(t1)
+    info, err := client.Enqueue(t1)
     if err != nil {
         log.Fatal(err)
     }
-    fmt.Printf("result: %+v\n", res)
+    fmt.Printf("enqueued task info: %+v\n", info)
 
     // Process the task 24 hours later.
-    res, err = client.Enqueue(t2, asynq.ProcessIn(24*time.Hour))
+    info, err = client.Enqueue(t2, asynq.ProcessIn(24*time.Hour))
     if err != nil {
         log.Fatal(err)
     }
-    fmt.Printf("result: %+v\n", res)
+    fmt.Printf("enqueued task info: %+v\n", info)
 }
 ```
 
 ```go
 // workers.go
 func main() {
-    r := asynq.RedisClientOpt{Addr: "localhost:6379"}
-    srv := asynq.NewServer(r, asynq.Config{
+    srv := asynq.NewServer(
+    asynq.RedisClientOpt{Addr: "localhost:6379"},
+    asynq.Config{
         Concurrency: 10,
     })
 
     mux := asynq.NewServeMux()
-    mux.HandleFunc(tasks.WelcomeEmail, tasks.HandleWelcomeEmailTask)
-    mux.HandleFunc(tasks.ReminderEmail, tasks.HandleReminderEmailTask)
+    mux.HandleFunc(tasks.TypeWelcomeEmail, tasks.HandleWelcomeEmailTask)
+    mux.HandleFunc(tasks.TypeReminderEmail, tasks.HandleReminderEmailTask)
 
     if err := srv.Run(mux); err != nil {
         log.Fatal(err)
@@ -364,11 +385,11 @@ Let's update our handler to return an error to simulate an unsuccessful case.
 ```go
 // tasks.go
 func HandleWelcomeEmailTask(ctx context.Context, t *asynq.Task) error {
-    id, err := t.Payload.GetInt("user_id")
-    if err != nil {
+    var p EmailTaskPayload
+    if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
-    fmt.Printf("Attempting to Send Welcome Email to User %d...\n", id)
+    fmt.Printf("Attempting to Send Welcome Email to User %d...\n", p.UserID)
     return fmt.Errorf("could not send email to the user") // <-- Return error 
 }
 ```
@@ -397,11 +418,11 @@ Let's fix our handler before we wrap up this tutorial.
 
 ```go
 func HandleWelcomeEmailTask(ctx context.Context, t *asynq.Task) error {
-    id, err := t.Payload.GetInt("user_id")
-    if err != nil {
+    var p EmailTaskPayload
+    if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
-    fmt.Printf("Send Welcome Email to User %d\n", id)
+    fmt.Printf("Send Welcome Email to User %d\n", p.UserID)
     return nil 
 }
 ```

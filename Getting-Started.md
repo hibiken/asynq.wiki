@@ -33,7 +33,7 @@ Both `client.go` and `workers.go` need to connect to Redis to write to and read 
 We are going to use `RedisClientOpt` to specify the connection to the local Redis instance.
 
 ```go
-var redis = asynq.RedisClientOpt{
+redisConnOpt := asynq.RedisClientOpt{
     Addr: "localhost:6379",
     // Omit if no password is required
     Password: "mypassword",
@@ -76,8 +76,7 @@ type EmailTaskPayload struct {
 
 // client.go
 func main() {
-    r := asynq.RedisClientOpt{Addr: "localhost:6379"}
-    client := asynq.NewClient(r)
+    client := asynq.NewClient(asynq.RedisClientOpt{Addr: "localhost:6379"})
 
     // Create a task with typename and payload.
     payload, err := json.Marshal(EmailTaskPayload{UserID: 42})
@@ -93,14 +92,14 @@ func main() {
     if err != nil {
         log.Fatal(err)
     }
-    fmt.Printf("enqueued task info: %+v\n", info)
+    log.Printf(" [*] Successfully enqueued task: %+v", info)
 
     // Process the task 24 hours later.
     info, err = client.Enqueue(t2, asynq.ProcessIn(24*time.Hour))
     if err != nil {
         log.Fatal(err)
     }
-    fmt.Printf("enqueued task info: %+v\n", info)
+    log.Printf(" [*] Successfully enqueued task: %+v", info)
 }
 ```
 
@@ -113,17 +112,17 @@ In `workers.go`, we'll create a `asynq.Server` instance to start the workers.
 `NewServer` function takes `RedisConnOpt` and `Config`.
 
 `Config` is used to tune the server's task processing behavior.  
-You can take a look at the documentation on `Config` to see all the available config options.
+You can take a look at the documentation on [`Config`](https://pkg.go.dev/github.com/hibiken/asynq#Config) to see all the available config options.
 
 To keep it simple, we are only going to specify the concurrency in this example.
 
 ```go
 // workers.go
 func main() {
-    r := asynq.RedisClientOpt{Addr: "localhost:6379"}
-    srv := asynq.NewServer(r, asynq.Config{
-        Concurrency: 10,
-    })
+    srv := asynq.NewServer(
+        asynq.RedisClientOpt{Addr: "localhost:6379"},
+        asynq.Config{Concurrency: 10},
+    )
 
     // NOTE: We'll cover what this `handler` is in the section below.
     if err := srv.Run(handler); err != nil {
@@ -135,10 +134,9 @@ func main() {
 The argument to `(*Server).Run` is an interface `asynq.Handler` which has one method `ProcessTask`.
 
 ```go
-// ProcessTask should return nil if the task was processed successfully.
-//
-// If ProcessTask returns a non-nil error or panics, the task will be retried again later.
 type Handler interface {
+    // ProcessTask should return nil if the task was processed successfully.
+    // If ProcessTask returns a non-nil error or panics, the task will be retried again later.
     ProcessTask(context.Context, *Task) error
 }
 ```
@@ -147,32 +145,29 @@ The simplest way to implement a handler is to define a function with the same si
 
 ```go
 func handler(ctx context.Context, t *asynq.Task) error {
-    switch t.Type {
+    switch t.Type() {
     case "email:welcome":
         var p EmailTaskPayload
         if err := json.Unmarshal(t.Payload(), &p); err != nil {
             return err
         }
-        fmt.Printf("Send Welcome Email to User %d\n", p.UserID)
+        log.Printf(" [*] Send Welcome Email to User %d", p.UserID)
 
     case "email:reminder":
         var p EmailTaskPayload
         if err := json.Unmarshal(t.Payload(), &p); err != nil {
             return err
         }
-        fmt.Printf("Send Reminder Email to User %d\n", p.UserID)
-
-    default:
-        return fmt.Errorf("unexpected task type: %s", t.Type)
+        log.Printf(" [*] Send Reminder Email to User %d", p.UserID)
     }
-    return nil
+    return fmt.Errorf("unexpected task type: %s", t.Type())
 }
 
 func main() {
-    r := asynq.RedisClientOpt{Addr: "localhost:6379"}
-    srv := asynq.NewServer(r, asynq.Config{
-        Concurrency: 10,
-    })
+    srv := asynq.NewServer(
+        asynq.RedisClientOpt{Addr: "localhost:6379"},
+        asynq.Config{Concurrency: 10},
+    )
 
     // Use asynq.HandlerFunc adapter for a handler function
     if err := srv.Run(asynq.HandlerFunc(handler)); err != nil {
@@ -189,10 +184,10 @@ Just like the `ServeMux` from `"net/http"` package, you register a handler by ca
 ```go
 // workers.go
 func main() {
-    r := asynq.RedisClientOpt{Addr: "localhost:6379"}
-    srv := asynq.NewServer(r, asynq.Config{
-        Concurrency: 10,
-    })
+    srv := asynq.NewServer(
+        asynq.RedisClientOpt{Addr: "localhost:6379"},
+        asynq.Config{Concurrency: 10},
+    )
 
     mux := asynq.NewServeMux()
     mux.HandleFunc("email:welcome", sendWelcomeEmail)
@@ -208,7 +203,7 @@ func sendWelcomeEmail(ctx context.Context, t *asynq.Task) error {
     if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
-    fmt.Printf("Send Welcome Email to User %d\n", p.UserID)
+    log.Printf(" [*] Send Welcome Email to User %d", p.UserID)
     return nil
 }
 
@@ -217,19 +212,19 @@ func sendReminderEmail(ctx context.Context, t *asynq.Task) error {
     if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
-    fmt.Printf("Send Reminder Email to User %d\n", id)
+    log.Printf(" [*] Send Reminder Email to User %d", p.UserID)
     return nil
 }
 ```
-Now that we've extracted functions to handle each task types, the code looks a bit more organized.
-However, the code is a bit too implicit, we have these string values for task types and payload keys that should be encapsulated in a cohesive package. Let's refactor our code by writing a package that encapsulates task creations and handling. We'll simply create a package called `tasks`.
+Now that we've extracted functions to handle each task type, the code looks a bit more organized.  
+However, the code is a bit too implicit, we have these string values for task types and payload types that should be encapsulated in a cohesive package. Let's refactor our code by writing a package that encapsulates task creations and handling. We'll simply create a package called `task`.
 
 ```sh
-mkdir tasks && touch tasks/tasks.go
+mkdir task && touch task/task.go
 ```
 
 ```go
-package tasks
+package task
 
 import (
     "context"
@@ -245,40 +240,42 @@ const (
 )
 
 // Task payload for any email related tasks.
-type EmailTaskPayload struct {
+type emailTaskPayload struct {
     // ID for the email recipient.
     UserID int
 }
 
 func NewWelcomeEmailTask(id int) (*asynq.Task, error) {
-    if _, err := json.Marshal(EmailTaskPayload{UserID: id}); err != nil {
+    payload, err := json.Marshal(emailTaskPayload{UserID: id})
+    if err != nil {
         return nil, err
     }
-    return asynq.NewTask(TypeWelcomeEmail, payload), err
+    return asynq.NewTask(TypeWelcomeEmail, payload), nil
 }
 
 func NewReminderEmailTask(id int) (*asynq.Task, error) {
-    if _, err := json.Marshal(EmailTaskPayload{UserID: id}); err != nil {
+    payload, err := json.Marshal(emailTaskPayload{UserID: id})
+    if err != nil {
         return nil, err
     }
-    return asynq.NewTask(TypeReminderEmail, payload), err
+    return asynq.NewTask(TypeReminderEmail, payload), nil
 }
 
 func HandleWelcomeEmailTask(ctx context.Context, t *asynq.Task) error {
-    var p EmailTaskPayload  
+    var p emailTaskPayload  
     if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
-    fmt.Printf("Send Welcome Email to User %d\n", p.UserID)
+    log.Printf(" [*] Send Welcome Email to User %d", p.UserID)
     return nil
 }
 
 func HandleReminderEmailTask(ctx context.Context, t *asynq.Task) error {
-    var p EmailTaskPayload  
+    var p emailTaskPayload  
     if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
-    fmt.Printf("Send Reminder Email to User %d\n", p.UserID)
+    log.Printf(" [*] Send Reminder Email to User %d", p.UserID)
     return nil
 }
 ```
@@ -288,15 +285,14 @@ And now we can import this package in both `client.go` and `workers.go`.
 ```go
 // client.go
 func main() {
-    r := asynq.RedisClientOpt{Addr: "localhost:6379"}
-    client := asynq.NewClient(r)
+    client := asynq.NewClient(asynq.RedisClientOpt{Addr: "localhost:6379"})
 
-    t1, err := tasks.NewWelcomeEmailTask(42)
+    t1, err := task.NewWelcomeEmailTask(42)
     if err != nil {
         log.Fatal(err)
     }
 
-    t2, err := tasks.NewReminderEmailTask(42)
+    t2, err := task.NewReminderEmailTask(42)
     if err != nil {
         log.Fatal(err)
     }
@@ -306,14 +302,14 @@ func main() {
     if err != nil {
         log.Fatal(err)
     }
-    fmt.Printf("enqueued task info: %+v\n", info)
+    log.Printf(" [*] Successfully enqueued task: %+v", info)
 
     // Process the task 24 hours later.
     info, err = client.Enqueue(t2, asynq.ProcessIn(24*time.Hour))
     if err != nil {
         log.Fatal(err)
     }
-    fmt.Printf("enqueued task info: %+v\n", info)
+    log.Printf(" [*] Successfully enqueued task: %+v", info)
 }
 ```
 
@@ -321,14 +317,13 @@ func main() {
 // workers.go
 func main() {
     srv := asynq.NewServer(
-    asynq.RedisClientOpt{Addr: "localhost:6379"},
-    asynq.Config{
-        Concurrency: 10,
-    })
+        asynq.RedisClientOpt{Addr: "localhost:6379"},
+        asynq.Config{Concurrency: 10},
+    )
 
     mux := asynq.NewServeMux()
-    mux.HandleFunc(tasks.TypeWelcomeEmail, tasks.HandleWelcomeEmailTask)
-    mux.HandleFunc(tasks.TypeReminderEmail, tasks.HandleReminderEmailTask)
+    mux.HandleFunc(task.TypeWelcomeEmail, task.HandleWelcomeEmailTask)
+    mux.HandleFunc(task.TypeReminderEmail, task.HandleReminderEmailTask)
 
     if err := srv.Run(mux); err != nil {
         log.Fatal(err)
@@ -379,8 +374,8 @@ You can run the `client` program again to see how workers pick up the tasks and 
 
 ### Task Retry
 
-It's not uncommon that a task doesn't get processed successfully at the first attempt. By default, a failed task will be retried with exponential backoff up to 25 times. 
-Let's update our handler to return an error to simulate an unsuccessful case.
+It's not uncommon that a task doesn't get processed successfully in the first attempt. By default, a failed task will be retried with exponential backoff up to 25 times. 
+Let's update our handler to return an error to simulate an unsuccessful scenario.
 
 ```go
 // tasks.go
@@ -389,7 +384,7 @@ func HandleWelcomeEmailTask(ctx context.Context, t *asynq.Task) error {
     if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
-    fmt.Printf("Attempting to Send Welcome Email to User %d...\n", p.UserID)
+    log.Printf(" [*] Attempting to Send Welcome Email to User %d...", p.UserID)
     return fmt.Errorf("could not send email to the user") // <-- Return error 
 }
 ```
@@ -407,12 +402,12 @@ If you are running `asynq stats`, you should be able to see that there's a task 
 To inspect which tasks are in retry state, you can run
 
 ```sh
-asynq ls retry
+asynq task 
 ```
 
 This will list all the task that will be retried in the future. The output includes ETA of the task's next execution. 
 
-Once a task exhausts its retry count, the task will transition to the **Dead** state and won't be retried (You can still manually enqueue dead tasks by running `asynq enq` command). 
+Once a task exhausts its retry count, the task will transition to the **Archived** state and won't be retried (You can still manually run archived tasks using CLI or WebUI tool). 
 
 Let's fix our handler before we wrap up this tutorial.
 
@@ -422,12 +417,12 @@ func HandleWelcomeEmailTask(ctx context.Context, t *asynq.Task) error {
     if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
-    fmt.Printf("Send Welcome Email to User %d\n", p.UserID)
+    log.Printf(" [*] Send Welcome Email to User %d", p.UserID)
     return nil 
 }
 ```
 
-Now that we fixed the handler, task will be processed successfully at the next attempt!
+Now that we fixed the handler, task will be processed successfully in the next attempt :)
 
 This was a whirlwind tour of `asynq` basics. To learn more about all of its features such as **[priority queues](https://github.com/hibiken/asynq/wiki/Priority-Queues)** and **[custom retry](https://github.com/hibiken/asynq/wiki/Task-Retry)**, see our [Wiki page](https://github.com/hibiken/asynq/wiki).
 

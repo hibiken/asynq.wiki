@@ -2,8 +2,8 @@ In this page, I'll explain the design behind the [`Handler`](https://pkg.go.dev/
 
 ## Handler Interface
 
-Core of your asynchronous task processing logic lives inside the [`Handler`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#Handler) instance you provide to run a server.  
-Handler's responsibility is to take a task and process it, while also taking context into account.
+Core of your asynchronous task processing logic lives inside the [`Handler`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#Handler) you provide to run a server.  
+Handler's responsibility is to take a task and process it, while taking the context into account.  
 It should report any errors to retry the task later, if the processing is unsuccessful.
 
 Here's the interface definition:
@@ -14,9 +14,8 @@ type Handler interface {
 }
 ```
 
-It's a simple interface and describes the Handler's responsibility succinctly.
+It's a simple interface which describes the Handler's responsibility succinctly.
 
-The interface is powerful, you can pass **anything** that implements this simple method to run a server.
 
 ## Implementing Interface
  
@@ -48,7 +47,7 @@ In most cases, you'd probably want to examine the `Type` of the input task and p
 
 ```go
 func (h *MyTaskHandler) ProcessTask(ctx context.Context, t *asynq.Task) error {
-   switch t.Type {
+   switch t.Type() {
    case "type1":
       // process type 1
    case "type2":
@@ -57,7 +56,7 @@ func (h *MyTaskHandler) ProcessTask(ctx context.Context, t *asynq.Task) error {
       // process typeN
 
    default:
-      return fmt.Errorf("received unexpected type: %q", t.Type)
+      return fmt.Errorf("unexpected task type: %q", t.Type())
    }
 }
 ```
@@ -66,8 +65,8 @@ You can see that a Handler can be composed of many different handlers, each case
 
 ## Using ServeMux 
 
-You don't have to use `ServeMux` type to implement a Handler, but it can be useful in many cases.  
-With [`ServeMux`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#ServeMux), you can register multiple Handlers. It matches the type of each task against a list of registered patterns and calls the handler for the pattern that most closely matches the taks's type name.
+*NOTE: You don't have to use `ServeMux` type to implement a Handler, but it can be useful in many cases.*  
+With [`ServeMux`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#ServeMux), you can register multiple Handlers. **It matches the type of each task against a list of registered patterns and calls the handler for the pattern that most closely matches the taks's type name.**
 
 ```go
 mux := asynq.NewServeMux()
@@ -86,12 +85,12 @@ Here's an example of a middleware that logs the start and end of task processing
 func loggingMiddleware(h asynq.Handler) asynq.Handler {
     return asynq.HandlerFunc(func(ctx context.Context, t *asynq.Task) error {
         start := time.Now()
-        log.Printf("Start processing %q", t.Type)
+        log.Printf("Start processing %q", t.Type())
         err := h.ProcessTask(ctx, t)
         if err != nil {
             return err
         }
-        log.Printf("Finished processing %q: Elapsed Time = %v", t.Type, time.Since(start))
+        log.Printf("Finished processing %q: Elapsed Time = %v", t.Type(), time.Since(start))
         return nil
     })
 }

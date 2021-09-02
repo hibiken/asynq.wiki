@@ -108,14 +108,14 @@ func main() {
     for {
         s := <-sigs
         if s == unix.SIGTSTP {
-	    srv.Quiet() // Stop processing new tasks
+	    srv.Stop() // Stop processing new tasks
 	    continue
 	}
 	break
     }
 	
     // Stop worker server.
-    srv.Stop()
+    srv.Shutdown()
 	
     // Stop metrics server.
     if err := metricsSrv.Shutdown(context.Background()); err != nil {

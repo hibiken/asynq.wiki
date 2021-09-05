@@ -13,6 +13,7 @@ This wiki is a complete guide to the library and all of its features.
 - [Task Retry](https://github.com/hibiken/asynq/wiki/Task-Retry)
 - [Timeout, Cancelation](https://github.com/hibiken/asynq/wiki/Task-Timeout-and-Cancelation)
 - [Periodic Task](https://github.com/hibiken/asynq/wiki/Periodic-Tasks)
+- [Rate Limiting](https://github.com/hibiken/asynq/wiki/Rate-Limiting)
 - [Unique Tasks](https://github.com/hibiken/asynq/wiki/Unique-Tasks)
 - [Redis Cluster](https://github.com/hibiken/asynq/wiki/Redis-Cluster)
 - [Automatic Failover](https://github.com/hibiken/asynq/wiki/Automatic-Failover)

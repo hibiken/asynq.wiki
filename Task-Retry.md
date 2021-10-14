@@ -29,7 +29,7 @@ Alternatively, if you want to specify the maximum retry count for some task type
 // By default, all "feed:import" tasks will have max-retry set to 5.
 client.SetDefaultOptions("feed:import", asynq.MaxRetry(5))
 
-task := asynq.NewTask("feed:import, nil)
+task := asynq.NewTask("feed:import", nil)
 client.Enqueue(task) // MaxRetry is set to 5
 ```
 

@@ -23,7 +23,7 @@ client.Enqueue(task1, asynq.ProcessIn(24*time.Hour))
 client.Enqueue(task2)
 
 // Task 3: Enqueued with a Retention option.
-client.Enqueue(task3, asynq.Retention(2 * time.Hour))
+client.Enqueue(task3, asynq.Retention(2*time.Hour))
 ```
 
 In this example, `task1` will stay in the *scheduled* state for the next 24 hours. After 24 hours, it will transition to the *pending* state and then to the *active* state. If the task was processed successfully then the task data is removed from Redis. If the task was *NOT* processed successfully (i.e. handler returned an error OR panicked), then the task will transition to the *retry* state to be retried later.

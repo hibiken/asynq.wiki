@@ -37,7 +37,7 @@ So if there's a task with the same type and payload, and if it's enqueued to the
 ```go
 c := asynq.NewClient(redis)
 
-t1 := asynq.NewTask("example", map[string]interface{}{"a": 123})
+t1 := asynq.NewTask("example", []byte("hello"))
 
 // t1 will hold the uniqueness lock for the next hour.
 err := c.Enqueue(t1, asynq.Unique(time.Hour))
@@ -48,7 +48,7 @@ case err != nil:
     // handle other errors
 }
 
-t2 := asynq.NewTask("example", map[string]interface{}{"a": 123})
+t2 := asynq.NewTask("example", []byte("hello"))
  
 // t2 cannot be enqueued because it's a duplicate of t1.
 err = c.Enqueue(t2, asynq.Unique(time.Hour))

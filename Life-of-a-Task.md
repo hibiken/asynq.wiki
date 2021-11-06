@@ -35,15 +35,15 @@ The only difference between `task2` and `task1` in the example is that `task2` w
 
 The diagram below shows the state transitions. 
 ```
-+-------------+            +--------------+          +--------------+                  +-------------+
-|             |            |              |          |              |                  |             |
-|  Scheduled  |----------->|   Pending    |--------->|    Active    |--> Success ----> |  Completed  | ---> Deletion
-|  (Optional) |            |              |          |              |                  |  (Optional) |
-+-------------+            +--------------+          +--------------+                  +-------------+
-                                  ^                       |
-                                  |                       |
-                                  |                       | Failed
-                                  |                       |
++-------------+            +--------------+          +--------------+           +-------------+
+|             |            |              |          |              | Success   |             |
+|  Scheduled  |----------->|   Pending    |--------->|    Active    |---------> |  Completed  |
+|  (Optional) |            |              |          |              |           |  (Optional) |
++-------------+            +--------------+          +--------------+           +-------------+
+                                  ^                       |                            |
+                                  |                       |                            | Deletion
+                                  |                       | Failed                     |
+                                  |                       |                            V
                                   |                       |
                                   |                       |
                            +------+-------+               |        +--------------+

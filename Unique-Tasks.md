@@ -3,7 +3,24 @@ This feature is useful when you want to deduplicate tasks to ensure that you are
 
 ## Overview
 
-Asynq's unique task feature is based on uniqueness locks. When enqueueing a task with [`Unique`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#Unique) option, [`Client`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#Client) checks whether if it can acquire a lock for the given task. The task is enqueued only if the lock can be acquired. If there's already another task holding the lock, then the [`Client`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#Client) will return an error (See example code below on how to inspect the error).
+There are two ways you can go about ensuring the uniqueness of tasks with Asynq.
+1. Using `TaskID` option: Generate a unique task ID on your own
+2. Using `Unique` option: Let Asynq create a uniquness lock for the task
+
+
+### Using `TaskID` option
+If you could go with the first approach, it's guaranteed that at any moment there's only one task with a given task ID. If you try to enqueue another task with the same task ID, you'll get `ErrTaskIDConflict` error.
+
+```go
+// First task should be ok
+_, err := client.Enqueue(task, asynq.TaskID("mytaskid"))
+
+// Second task will fail, err is ErrTaskIDConflict (assuming that the first task didn't get processed yet)
+_, err = client.Enqueue(task, asynq.TaskID("mytaskid"))
+```
+
+### Using `Unique` option
+The second approach is based on uniqueness locks. When enqueueing a task with [`Unique`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#Unique) option, [`Client`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#Client) checks whether if it can acquire a lock for the given task. The task is enqueued only if the lock can be acquired. If there's already another task holding the lock, then the [`Client`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#Client) will return an error (See example code below on how to inspect the error).
 
 The uniqueness lock has a TTL associated with it to avoid holding the lock forever.
 The lock will be released after the TTL or if the task holding the lock gets processed successfully before the TTL.  
@@ -16,8 +33,6 @@ The uniqueness of a task is based on the following properties:
 * Queue 
 
 So if there's a task with the same type and payload, and if it's enqueued to the same queue, then another task with these same properties won't be enqueued until the lock has been released.
-
-## Example
 
 ```go
 c := asynq.NewClient(redis)

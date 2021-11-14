@@ -30,7 +30,7 @@ Before we start writing code, let's review a few core types that we'll use in bo
 ### Redis Connection Option
 Asynq uses Redis as a message broker.  
 Both `client.go` and `workers.go` need to connect to Redis to write to and read from it. 
-We are going to use `RedisClientOpt` to specify the connection to the local Redis instance.
+We are going to use `RedisClientOpt` to specify the connection to a Redis server running locally.
 
 ```go
 redisConnOpt := asynq.RedisClientOpt{
@@ -45,8 +45,8 @@ redisConnOpt := asynq.RedisClientOpt{
 
 ### Tasks
 
-In `asynq`, a unit of work is encapsulated in a type called `Task`.
-Which conceptually has two fields: `Type` and `Payload`.
+In `asynq`, a unit of work is encapsulated in a type called `Task`,
+which conceptually has two fields: `Type` and `Payload`.
 
 ```go
 // Type is a string value that indicates the type of the task. 
@@ -176,7 +176,7 @@ func main() {
 }
 ```
 
-We could keep adding cases to this handler function, but in a realistic application, it's convenient to define the logic for each case in a separate function.
+We could keep adding switch cases to this handler function, but in a realistic application, it's convenient to define the logic for each case in a separate function.
 
 To refactor our code, let's use `ServeMux` to create our handler.
 Just like the `ServeMux` from `"net/http"` package, you register a handler by calling `Handle` or `HandleFunc`. `ServeMux` satisfies the `Handler` interface, so that you can pass it to `(*Server).Run`. 

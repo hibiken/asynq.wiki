@@ -59,13 +59,13 @@ var (
 
 func metricsMiddleware(next asynq.Handler) asynq.Handler {
     return asynq.HandlerFunc(func(ctx context.Context, t *asynq.Task) error {
-        inProgressGauge.WithLabelValues(t.Type).Inc()
+        inProgressGauge.WithLabelValues(t.Type()).Inc()
         err := next.ProcessTask(ctx, t)
-        inProgressGauge.WithLabelValues(t.Type).Dec()
+        inProgressGauge.WithLabelValues(t.Type()).Dec()
 	if err != nil {
-	    failedCounter.WithLabelValues(t.Type).Inc()
+	    failedCounter.WithLabelValues(t.Type()).Inc()
 	}
-	processedCounter.WithLabelValues(t.Type).Inc()
+	processedCounter.WithLabelValues(t.Type()).Inc()
 	return err
     })
 }
@@ -99,21 +99,14 @@ func main() {
 
     // Start worker server.
     if err := srv.Start(mux); err != nil {
-        log.Fatalf("could not start server: %v", err)
+        log.Fatalf("Failed to start worker server: %v", err)
     }
 
     // Wait for termination signal.
     sigs := make(chan os.Signal, 1)
-    signal.Notify(sigs, unix.SIGTERM, unix.SIGINT, unix.SIGTSTP)
-    for {
-        s := <-sigs
-        if s == unix.SIGTSTP {
-	    srv.Stop() // Stop processing new tasks
-	    continue
-	}
-	break
-    }
-	
+    signal.Notify(sigs, unix.SIGTERM, unix.SIGINT)
+    <-sigs
+ 	
     // Stop worker server.
     srv.Shutdown()
 	
@@ -122,80 +115,5 @@ func main() {
         log.Printf("Error: metrics server shutdown error: %v", err)
     }
     <-done
-}
-```
-
-You can also monitor queues using the [`Inspector`](https://godoc.org/github.com/hibiken/asynq#Inspector).  
-Here's an example of a simple HTTP server that exports queue metrics data to prometheus.  
-
-```go
-package main
-
-import (
-    "log"
-    "net/http"
-    "time"
-
-    "github.com/hibiken/asynq"
-    "github.com/prometheus/client_golang/prometheus"
-    "github.com/prometheus/client_golang/prometheus/promauto"
-    "github.com/prometheus/client_golang/prometheus/promhttp"
-)
-
-func recordMetrics() {
-    inspector := asynq.NewInspector(asynq.RedisClientOpt{Addr: ":6379"})
-    go func() {
-        for {
-            time.Sleep(2 * time.Second)
-            // Get current stats of the "email" queue.
-            stats, err := inspector.CurrentStats("email")
-            if err != nil {
-                log.Printf("Error: Could not get current stat from email queue: %v", err)
-                continue
-            }
-            emailQueueActiveTasks.Set(float64(stats.Active))
-            emailQueuePendingTasks.Set(float64(stats.Pending))
-            emailQueueScheduledTasks.Set(float64(stats.Scheduled))
-            emailQueueRetryTasks.Set(float64(stats.Retry))
-            emailQueueDeadTasks.Set(float64(stats.Dead))
-        }
-    }()
-}
-
-var (
-    emailQueueActiveTasks = promauto.NewGauge(prometheus.GaugeOpts{
-        Name: "email_queue_active_tasks",
-        Help: "The number of active tasks in email queue",
-    })
-
-    // This gauge indicates the size of the queue backlog.
-    // You should set up alerts, that’ll notify you as soon as 
-    // this number has reached an unacceptable size. 
-    emailQueuePendingTasks = promauto.NewGauge(prometheus.GaugeOpts{
-        Name: "email_queue_pending_tasks",
-        Help: "The number of pending tasks in email queue",
-    })
-
-    emailQueueScheduledTasks = promauto.NewGauge(prometheus.GaugeOpts{
-        Name: "email_queue_scheduled_tasks",
-        Help: "The number of scheduled tasks in email queue",
-    })
-
-    emailQueueRetryTasks = promauto.NewGauge(prometheus.GaugeOpts{
-        Name: "email_queue_retry_tasks",
-        Help: "The number of retry tasks in email queue",
-    })
-
-    emailQueueDeadTasks = promauto.NewGauge(prometheus.GaugeOpts{
-        Name: "email_queue_dead_tasks",
-        Help: "The number of dead tasks in email queue",
-    })
-)
-
-func main() {
-    recordMetrics()
-
-    http.Handle("/metrics", promhttp.Handler())
-    http.ListenAndServe(":2113", nil)
 }
 ```

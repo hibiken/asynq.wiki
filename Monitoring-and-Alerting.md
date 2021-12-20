@@ -1,14 +1,27 @@
-I recommend using a tool to monitor your worker processes in production to ensure they are always up and aren't using too much memory or CPU.
+We recommend using a monitoring tool such as [Prometheus](https://prometheus.io/) to monitor your worker processes and queues in production.
+
+## Queue metrics
+If you are using the [Web UI](https://github.com/hibiken/asynqmon), you can enable integration with Prometheus by passing two flags:
+* `--enable-metrics-exporter`: Enable collection of queue metrics and exports it under `/metrics` endpoint.
+* `--prometheus-addr`: Enable visualization of queue metrics within Web UI.
+
+The queue metrics page looks like this:
+
+<img width="60%" alt="Screen Shot 2021-12-19 at 4 37 19 PM" src="https://user-images.githubusercontent.com/10953044/146777420-cae6c476-bac6-469c-acce-b2f6584e8707.png">
+
+If you are not using the Web UI, Asynq ships with [a binary](https://github.com/hibiken/asynq/tree/master/tools/metrics_exporter) you can run to export queue metrics. It also has a package to collect queue metrics under [`x/metrics`](https://github.com/hibiken/asynq/tree/master/x/metrics).  
+
+## Worker metrics
 
 Asynq `Handler` interface and `ServeMux` can be instrumented with metrics tracking code.
 
-Here is an example of using [Prometheus](https://prometheus.io) to track important metrics.
+Here is an example of using [Prometheus](https://prometheus.io) to export worker metrics.
 We can instrument our code to track additional application specific metrics as well as the default metrics (e.g. memory, cpu) tracked by prometheus.
 
 Application specific metrics we are tracking in the example code below:
-* Total Number of tasks processed (both successfully and failed)
-* Number of failed tasks
-* Number of tasks currently being processed.
+* Total Number of tasks processed by the worker process (both successfully and failed)
+* Number of failed tasks by the worker process
+* Number of tasks currently being processed by the worker process.
 
 
 ```go

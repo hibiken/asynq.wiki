@@ -4,7 +4,7 @@ You can run a `Scheduler` alongside with the `Server` to process tasks periodica
 
 You have to ensure only a single scheduler is running for a schedule at a time, otherwise you’d end up with duplicate tasks. Using a centralized approach means the schedule doesn’t have to be synchronized, and the service can operate without using locks.
 
-If you need to dynamically add and remove periodic tasks, use `PeriodicTaskManager` instead of using `Scheduler` directly. 
+If you need to dynamically add and remove periodic tasks, use `PeriodicTaskManager` instead of using `Scheduler` directly. See [this wiki](https://github.com/hibiken/asynq/wiki/Dynamic-Periodic-Task) page for more details.
 
 ## Time Zones
 

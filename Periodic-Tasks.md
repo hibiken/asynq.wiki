@@ -4,6 +4,8 @@ You can run a `Scheduler` alongside with the `Server` to process tasks periodica
 
 You have to ensure only a single scheduler is running for a schedule at a time, otherwise you’d end up with duplicate tasks. Using a centralized approach means the schedule doesn’t have to be synchronized, and the service can operate without using locks.
 
+If you need to dynamically add and remove periodic tasks, use `PeriodicTaskManager` instead of using `Scheduler` directly. 
+
 ## Time Zones
 
 The periodic task schedules uses the UTC time zone by default, but you can change the time zone used using the `SchedulerOpts`.
@@ -103,3 +105,5 @@ You can also see a history of each entry by running:
 ```
 asynq cron history <entryID>
 ```
+
+

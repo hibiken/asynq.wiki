@@ -9,7 +9,7 @@ This wiki is a complete guide to the library and all of its features.
 - [Signals](https://github.com/hibiken/asynq/wiki/Signals)
 
 ### Advanced Topics
-- [Priority Queues](https://github.com/hibiken/asynq/wiki/Priority-Queues)
+- [Queue-Priority](https://github.com/hibiken/asynq/wiki/Queue-Priority)
 - [Task Retry](https://github.com/hibiken/asynq/wiki/Task-Retry)
 - [Timeout, Cancelation](https://github.com/hibiken/asynq/wiki/Task-Timeout-and-Cancelation)
 - [Periodic Task](https://github.com/hibiken/asynq/wiki/Periodic-Tasks)

@@ -16,6 +16,7 @@ This wiki is a complete guide to the library and all of its features.
 - [Periodic Task (Dynamic)](https://github.com/hibiken/asynq/wiki/Dynamic-Periodic-Task)
 - [Rate Limiting](https://github.com/hibiken/asynq/wiki/Rate-Limiting)
 - [Unique Tasks](https://github.com/hibiken/asynq/wiki/Unique-Tasks)
+- [Task Retention and Result](https://github.com/hibiken/asynq/wiki/Task-Retention-and-Result)
 - [Redis Cluster](https://github.com/hibiken/asynq/wiki/Redis-Cluster)
 - [Automatic Failover](https://github.com/hibiken/asynq/wiki/Automatic-Failover)
 - [Monitoring and Alerting](https://github.com/hibiken/asynq/wiki/Monitoring-and-Alerting)

@@ -402,7 +402,7 @@ If you are running `asynq stats`, you should be able to see that there's a task 
 To inspect which tasks are in retry state, you can run
 
 ```sh
-asynq task 
+asynq task ls --queue=default --state=retru
 ```
 
 This will list all the task that will be retried in the future. The output includes ETA of the task's next execution. 

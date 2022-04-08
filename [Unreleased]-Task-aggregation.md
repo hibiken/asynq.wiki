@@ -10,11 +10,11 @@ The feature allows you to batch multiple successive operations into one, in orde
 In order to use the task aggregation feature, you need to enqueue the tasks in the same queue with the common **group key**.
 Tasks enqueued with the same `(queue, groupKey)` pairs are aggregated into one task by **`GroupAggregator`** that you provide and the aggregated task will be passed to the handler.
 
-When creating an aggregated task, Asynq will wait for more tasks until a configurable **grace period**. The grapce period is renewed whenever you enqueue a new task with the same `(queue, groupKey)`.
+When creating an aggregated task, Asynq server will wait for more tasks until a configurable **grace period**. The grapce period is renewed whenever you enqueue a new task with the same `(queue, groupKey)`.
 
-The grace period has configurable upper bound: you can set a **maximum aggregation delay**, after which Asynq will aggregate the tasks regardless of the remaining grace period.
+The grace period has configurable upper bound: you can set a **maximum aggregation delay**, after which Asynq server will aggregate the tasks regardless of the remaining grace period.
 
-You can also set a **maximum number of tasks** that can be aggregated together. If that number is reached, Asynq will aggregate the tasks immediately.
+You can also set a **maximum number of tasks** that can be aggregated together. If that number is reached, Asynq server will aggregate the tasks immediately.
 
 ## Quick Example
 
@@ -43,9 +43,123 @@ srv := asynq.NewServer(
                GroupMaxDelay:    10 * time.Minute,
                GroupGracePeriod: 2 * time.Minute,
                GroupMaxSize:     20,
+               Queues: map[string]int{"notifications": 1},
            },
        )
 ```
 
 ## Tutorial
-TODO: Add detailed example with a tutorial.
+In this section, we provide a simple programs you can run to see the aggregation feature in action.
+Create a client program with the following:
+
+```go
+// client.go
+package main
+
+import (
+        "flag"
+        "log"
+
+        "github.com/hibiken/asynq"
+)
+
+var flagRedisAddr = flag.String("redis-addr", "localhost:6379", "Redis server address")
+var flagMessage = flag.String("message", "hello", "Message to print when task gets processed")
+
+func main() {
+        flag.Parse()
+
+        c := asynq.NewClient(asynq.RedisClientOpt{Addr: *flagRedisAddr})
+        defer c.Close()
+
+        task := asynq.NewTask("aggregation-tutorial", []byte(*flagMessage))
+        info, err := c.Enqueue(task, asynq.Queue("tutorial"), asynq.Group("example-group"))
+        if err != nil {
+                log.Fatalf("Failed to enqueue task: %v", err)
+        }
+        log.Printf("Successfully enqueued task: %s", info.ID)
+}
+```
+
+You can run this program a few times:
+
+```
+$ go build client.go -o client
+$ ./client --redis-addr=<REDIS_SERVER_ADDR>
+$ ./client --message=hi --redis-addr=<REDIS_SERVER_ADDR>
+$ ./client --message=bye --redis-addr=<REDIS_SERVER_ADDR>
+```
+
+Now if you inspect the queue via CLI or Web UI, you can see that you have **aggregating** tasks in the queue.
+
+Next, create a server program with the following:
+
+```go
+// server.go
+package main
+
+import (
+        "context"
+        "flag"
+        "log"
+        "strings"
+        "time"
+
+        "github.com/hibiken/asynq"
+)
+
+var flagRedisAddr = flag.String("redis-addr", "localhost:6379", "Redis server address")
+var flagGroupGracePeriod = flag.Duration("grace-period", 10*time.Second, "Group grace period")
+var flagGroupMaxDelay = flag.Duration("max-delay", 30*time.Second, "Group max delay")
+var flagGroupMaxSize = flag.Int("max-size", 20, "Group max size")
+
+// Simple aggregation function.
+// Combines all tasks messages, each message on a separate line.
+func aggregate(groupKey string, tasks []*asynq.Task) *asynq.Task {
+        log.Printf("Aggregating %d tasks from group %q", len(tasks), groupKey)
+        var b strings.Builder
+        for _, t := range tasks {
+                b.Write(t.Payload())
+                b.WriteString("\n")
+        }
+        return asynq.NewTask("aggregated-task", []byte(b.String()))
+}
+
+func handleAggregatedTask(ctx context.Context, task *asynq.Task) error {
+        log.Print("Handler received aggregated task")
+        log.Printf("aggregated messags: %s", task.Payload())
+        return nil
+}
+
+func main() {
+        flag.Parse()
+
+        srv := asynq.NewServer(
+                asynq.RedisClientOpt{Addr: *flagRedisAddr},
+                asynq.Config{
+                        Queues:           map[string]int{"tutorial": 1},
+                        GroupAggregator:  asynq.GroupAggregatorFunc(aggregate),
+                        GroupGracePeriod: *flagGroupGracePeriod,
+                        GroupMaxDelay:    *flagGroupMaxDelay,
+                        GroupMaxSize:     *flagGroupMaxSize,
+                },
+        )
+
+        mux := asynq.NewServeMux()
+        mux.HandleFunc("aggregated-task", handleAggregatedTask)
+
+        if err := srv.Run(mux); err != nil {
+                log.Fatalf("Failed to start the server: %v", err)
+        }
+}
+```
+
+You can run this program and observe the output:
+
+```
+$ go build server.go -o server
+$ ./server --redis-addr=<REDIS_SERVER_ADDR>
+```
+
+You should be able to see in the output that the server has aggregated the tasks in the group and handler processed the aggregated task.
+Feel free to play around with `--grace-period`, `--max-delay` and `--max-size` flags in the above program.

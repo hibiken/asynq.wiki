@@ -10,7 +10,7 @@ The feature allows you to batch multiple successive operations into one, in orde
 In order to use the task aggregation feature, you need to enqueue the tasks in the same queue with the common **group key**.
 Tasks enqueued with the same `(queue, groupKey)` pairs are aggregated into one task by **`GroupAggregator`** that you provide and the aggregated task will be passed to the handler.
 
-When creating an aggregated task, Asynq server will wait for more tasks until a configurable **grace period**. The grapce period is renewed whenever you enqueue a new task with the same `(queue, groupKey)`.
+When creating an aggregated task, Asynq server will wait for more tasks until a configurable **grace period**. The grace period is renewed whenever you enqueue a new task with the same `(queue, groupKey)`.
 
 The grace period has configurable upper bound: you can set a **maximum aggregation delay**, after which Asynq server will aggregate the tasks regardless of the remaining grace period.
 
@@ -49,8 +49,9 @@ srv := asynq.NewServer(
 ```
 
 ## Tutorial
-In this section, we provide a simple programs you can run to see the aggregation feature in action.
-Create a client program with the following:
+In this section, we provide a simple programs to see the aggregation feature in action.
+
+First, create a client program with the following:
 
 ```go
 // client.go
@@ -63,8 +64,10 @@ import (
         "github.com/hibiken/asynq"
 )
 
-var flagRedisAddr = flag.String("redis-addr", "localhost:6379", "Redis server address")
-var flagMessage = flag.String("message", "hello", "Message to print when task gets processed")
+var (
+       flagRedisAddr = flag.String("redis-addr", "localhost:6379", "Redis server address")
+       flagMessage = flag.String("message", "hello", "Message to print when task gets processed")
+)
 
 func main() {
         flag.Parse()
@@ -84,7 +87,7 @@ func main() {
 You can run this program a few times:
 
 ```
-$ go build client.go -o client
+$ go build -o client client.go 
 $ ./client --redis-addr=<REDIS_SERVER_ADDR>
 $ ./client --message=hi --redis-addr=<REDIS_SERVER_ADDR>
 $ ./client --message=bye --redis-addr=<REDIS_SERVER_ADDR>
@@ -108,10 +111,12 @@ import (
         "github.com/hibiken/asynq"
 )
 
-var flagRedisAddr = flag.String("redis-addr", "localhost:6379", "Redis server address")
-var flagGroupGracePeriod = flag.Duration("grace-period", 10*time.Second, "Group grace period")
-var flagGroupMaxDelay = flag.Duration("max-delay", 30*time.Second, "Group max delay")
-var flagGroupMaxSize = flag.Int("max-size", 20, "Group max size")
+var (
+        flagRedisAddr = flag.String("redis-addr", "localhost:6379", "Redis server address")
+        flagGroupGracePeriod = flag.Duration("grace-period", 10*time.Second, "Group grace period")
+        flagGroupMaxDelay = flag.Duration("max-delay", 30*time.Second, "Group max delay")
+        flagGroupMaxSize = flag.Int("max-size", 20, "Group max size")
+)
 
 // Simple aggregation function.
 // Combines all tasks messages, each message on a separate line.
@@ -157,9 +162,9 @@ func main() {
 You can run this program and observe the output:
 
 ```
-$ go build server.go -o server
+$ go build -o server server.go
 $ ./server --redis-addr=<REDIS_SERVER_ADDR>
 ```
 
 You should be able to see in the output that the server has aggregated the tasks in the group and handler processed the aggregated task.
-Feel free to play around with `--grace-period`, `--max-delay` and `--max-size` flags in the above program.
+Feel free to play around with `--grace-period`, `--max-delay` and `--max-size` flags in the above program to see how it affects the aggregation policy.

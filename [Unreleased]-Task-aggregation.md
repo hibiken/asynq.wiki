@@ -7,10 +7,10 @@ The feature allows you to batch multiple successive operations into one, in orde
 
 ## How it works
 
-In order to use the task aggregation feature, you need to enqueue the tasks in the same queue with the common **group key**.
-Tasks enqueued with the same `(queue, groupKey)` pairs are aggregated into one task by **`GroupAggregator`** that you provide and the aggregated task will be passed to the handler.
+In order to use the task aggregation feature, you need to enqueue the tasks in the same queue with the common **group name**.
+Tasks enqueued with the same `(queue, group)` pairs are aggregated into one task by **`GroupAggregator`** that you provide and the aggregated task will be passed to the handler.
 
-When creating an aggregated task, Asynq server will wait for more tasks until a configurable **grace period**. The grace period is renewed whenever you enqueue a new task with the same `(queue, groupKey)`.
+When creating an aggregated task, Asynq server will wait for more tasks until a configurable **grace period**. The grace period is renewed whenever you enqueue a new task with the same `(queue, group)`.
 
 The grace period has configurable upper bound: you can set a **maximum aggregation delay**, after which Asynq server will aggregate the tasks regardless of the remaining grace period.
 
@@ -30,7 +30,7 @@ On the server side, provide `GroupAggregator` to enable task aggregation feature
 You can optionally configure `GroupGracePeriod`, `GroupMaxDelay`, and `GroupMaxSize` to customize the aggregation policy.
 ```go
 // This function is used to aggregate multiple tasks into one.
-func aggregate(groupKey string, tasks []*asynq.Task) *asynq.Task {
+func aggregate(group string, tasks []*asynq.Task) *asynq.Task {
     // ... Your logic to aggregate the given tasks and return the aggregated task.
     // ... Use NewTask(typename, payload, opts...) to create a new task and set options if needed.
     // ... (Note) Queue option will be ignored and the aggregated task will always be enqueued to the same queue the group belonged.
@@ -120,8 +120,8 @@ var (
 
 // Simple aggregation function.
 // Combines all tasks messages, each message on a separate line.
-func aggregate(groupKey string, tasks []*asynq.Task) *asynq.Task {
-        log.Printf("Aggregating %d tasks from group %q", len(tasks), groupKey)
+func aggregate(group string, tasks []*asynq.Task) *asynq.Task {
+        log.Printf("Aggregating %d tasks from group %q", len(tasks), group)
         var b strings.Builder
         for _, t := range tasks {
                 b.Write(t.Payload())

@@ -15,6 +15,7 @@
 - [Rate Limiting](https://github.com/hibiken/asynq/wiki/Rate-Limiting)
 - [Unique Task](https://github.com/hibiken/asynq/wiki/Unique-Tasks)
 - [Task Retention and Result](https://github.com/hibiken/asynq/wiki/Task-Retention-and-Result)
+- [Task Aggregation](https://github.com/hibiken/asynq/wiki/Task-aggregation)
 - [Redis Cluster](https://github.com/hibiken/asynq/wiki/Redis-Cluster)
 - [Automatic Failover](https://github.com/hibiken/asynq/wiki/Automatic-Failover)
 - [Monitoring and Alerting](https://github.com/hibiken/asynq/wiki/Monitoring-and-Alerting)

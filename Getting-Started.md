@@ -347,18 +347,12 @@ This will create two tasks: One that should be processed immediately and another
 Let's use `asynq` CLI to inspect the tasks.
 
 ```sh
-asynq stats
+asynq dash
 ```
 
 You should be able to see that there's one task in **Enqueued** state and another in **Scheduled** state.
 
 **Note**: To learn more about the meaning of each state, check out [Life of a Task](https://github.com/hibiken/asynq/wiki/Life-of-a-Task).
-
-Let's run `asynq stats` with the `watch` command so that we can continuously run the command to see the changes.
-
-```sh
-watch -n 3 asynq stats # Runs `asynq stats` every 3 seconds
-```
 
 And finally, let's start the `workers` program to process tasks.
 
@@ -397,9 +391,9 @@ go run workers/workers.go
 go run client/client.go
 ```
 
-If you are running `asynq stats`, you should be able to see that there's a task in the **Retry** state.
+If you are running `asynq dash`, you should be able to see that there's a task in the **Retry** state (by navigating to the queue details view and highlighting the "retry" tab).
 
-To inspect which tasks are in retry state, you can run
+To inspect which tasks are in retry state, you can also run
 
 ```sh
 asynq task ls --queue=default --state=retry

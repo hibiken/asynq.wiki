@@ -159,8 +159,10 @@ func handler(ctx context.Context, t *asynq.Task) error {
             return err
         }
         log.Printf(" [*] Send Reminder Email to User %d", p.UserID)
+
+    default:
+        return fmt.Errorf("unexpected task type: %s", t.Type())
     }
-    return fmt.Errorf("unexpected task type: %s", t.Type())
 }
 
 func main() {

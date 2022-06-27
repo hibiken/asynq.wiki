@@ -163,6 +163,7 @@ func handler(ctx context.Context, t *asynq.Task) error {
     default:
         return fmt.Errorf("unexpected task type: %s", t.Type())
     }
+    return nil
 }
 
 func main() {

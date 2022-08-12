@@ -377,7 +377,7 @@ Let's update our handler to return an error to simulate an unsuccessful scenario
 ```go
 // tasks.go
 func HandleWelcomeEmailTask(ctx context.Context, t *asynq.Task) error {
-    var p EmailTaskPayload
+    var p emailTaskPayload
     if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }
@@ -410,7 +410,7 @@ Let's fix our handler before we wrap up this tutorial.
 
 ```go
 func HandleWelcomeEmailTask(ctx context.Context, t *asynq.Task) error {
-    var p EmailTaskPayload
+    var p emailTaskPayload
     if err := json.Unmarshal(t.Payload(), &p); err != nil {
         return err
     }

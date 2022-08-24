@@ -53,7 +53,7 @@ Example:
 ```go
 srv := asynq.NewServer(redis, asynq.Config{
     Concurrency: 10,
-    Queues: map[string]uint{
+    Queues: map[string]int{
         "critical": 3,
         "default":  2,
         "low":      1,

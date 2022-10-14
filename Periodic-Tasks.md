@@ -76,7 +76,7 @@ The call to `Run` will wait for TERM or INT signal (e.g. Ctrl-C keypress).
 You can provide a function to handle an error if the scheduler could not enqueue a task.
 
 ```go
-function handleEnqueueError(task *asynq.Task, opts []Option, err error) {
+func handleEnqueueError(task *asynq.Task, opts []asynq.Option, err error) {
     // your error handling logic
 }
 

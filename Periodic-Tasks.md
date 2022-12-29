@@ -56,7 +56,7 @@ log.Printf("registered an entry: %q\n", entryID)
 
 ## Run the Scheduler
 
-To starth the scheduler, call `Run` on the scheduler.
+To start the scheduler, call `Run` on the scheduler.
 
 ```go
 scheduler := asynq.NewScheduler(redisConnOpt, nil)

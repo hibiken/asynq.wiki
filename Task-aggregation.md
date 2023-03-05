@@ -16,7 +16,7 @@ The grace period has configurable upper bound: you can set a **maximum aggregati
 
 You can also set a **maximum number of tasks** that can be aggregated together. If that number is reached, Asynq server will aggregate the tasks immediately.
 
-**Note**: Scheduling and aggregation of tasks are conflicting features and the schedule takes silent priority over scheduling.
+**Note**: Scheduling and aggregation of tasks are conflicting features and scheduling takes silent priority over aggregation.
 
 ## Quick Example
 

@@ -66,7 +66,7 @@ You can see that a Handler can be composed of many different handlers, each case
 ## Using ServeMux 
 
 *NOTE: You don't have to use `ServeMux` type to implement a Handler, but it can be useful in many cases.*  
-With [`ServeMux`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#ServeMux), you can register multiple Handlers. **It matches the type of each task against a list of registered patterns and calls the handler for the pattern that most closely matches the taks's type name.**
+With [`ServeMux`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#ServeMux), you can register multiple Handlers. **It matches the type of each task against a list of registered patterns and calls the handler for the pattern that most closely matches the task's type name.**
 
 ```go
 mux := asynq.NewServeMux()

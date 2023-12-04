@@ -16,7 +16,7 @@ var redis = &asynq.RedisFailoverClientOpt{
 }
 ```
 
-And pass this client option to `NewClient` and `NewBackground` to create an instance that uses Redis Sentinels.
+And pass this client option to `NewClient` and `NewServer` to create an instance that uses Redis Sentinels.
 
 ```go
 client := asynq.NewClient(redis)

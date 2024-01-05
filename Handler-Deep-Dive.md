@@ -72,7 +72,7 @@ With [`ServeMux`](https://pkg.go.dev/github.com/hibiken/asynq?tab=doc#ServeMux),
 mux := asynq.NewServeMux()
 mux.Handle("email:welcome", welcomeEmailHandler)
 mux.Handle("email:reminder", reminderEmailHandler)
-mux.Handle("email:" defaultEmailHandler) // catchall for all other task types with a prefix "email:" 
+mux.Handle("email:", defaultEmailHandler) // catchall for all other task types with a prefix "email:" 
 ```
 
 ## Using Middleware

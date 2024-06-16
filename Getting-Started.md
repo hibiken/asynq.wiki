@@ -231,8 +231,9 @@ package task
 
 import (
     "context"
-    "fmt"
-   
+    "encoding/json"
+    "log"
+
     "github.com/hibiken/asynq"
 )
 

@@ -3,7 +3,7 @@ This page explains how to configure task retries.
 ## Default behavior
 
 By default, `asynq` will retry a task up to 25 times. Every time a task is retried it uses an exponential backoff strategy to calculate the retry delay. 
-If a task exhausts all of its retry count (default: 25), the task will moved to the **archive** for debugging and inspection purposes and won't be automatically retried (You can still manually run task using CLI or WebUI).
+If a task exhausts all of its retry count (default: 25), the task will be moved to the **archive** for debugging and inspection purposes and won't be automatically retried (You can still manually run task using CLI or WebUI).
 
 The following properties of task-retry can be customized:
 - Max retry count per task

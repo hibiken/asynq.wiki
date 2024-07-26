@@ -31,17 +31,26 @@ The first argument passed to the `Handler` is `context.Context`. You should writ
 
 ```go
 func myHandler(ctx context.Context, task *asynq.Task) error {
+    ctx, cancel := context.WithCancel(ctx)
+    defer cancel()
+
     c := make(chan error, 1)
     go func() {
-        c <- doWork(task)
+        select {
+        case c <- doWork(task):
+        case <-ctx.Done():
+            // if cancel, Goroutine exit
+            return
+        }
     }()
+
     select {
     case <-ctx.Done():
         // cancelation signal received, abandon this work.
         return ctx.Err()
     case res := <-c:
         return res
-    }   
+    }
 }
 ```
 

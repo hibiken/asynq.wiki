@@ -10,7 +10,7 @@ The feature allows you to batch multiple successive operations into one, in orde
 In order to use the task aggregation feature, you need to enqueue the tasks in the same queue with the common **group name**.
 Tasks enqueued with the same `(queue, group)` pairs are aggregated into one task by **`GroupAggregator`** that you provide and the aggregated task will be passed to the handler.
 
-When creating an aggregated task, Asynq server will wait for more tasks until a configurable **grace period*aaa*. The grace period is renewed whenever you enqueue a new task with the same `(queue, group)`.
+When creating an aggregated task, Asynq server will wait for more tasks until a configurable **grace period**. The grace period is renewed whenever you enqueue a new task with the same `(queue, group)`.
 
 The grace period has configurable upper bound: you can set a **maximum aggregation delay**, after which Asynq server will aggregate the tasks regardless of the remaining grace period.
 

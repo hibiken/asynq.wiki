@@ -7,7 +7,7 @@ Please read the doc on [Redis Sentinel](https://redis.io/topics/sentinel) to und
 ### Configuring Asynq to use Redis Sentinels
 
 Configuring `asynq`'s `Client` and `Server` to use Redis Sentinel is simple. 
-Use `RedisFailoverClientOpt` to speicfy the name of your Redis master and addresses of your Redis Sentinels.
+Use `RedisFailoverClientOpt` to specify the name of your Redis master and addresses of your Redis Sentinels.
 
 ```go
 var redis = &asynq.RedisFailoverClientOpt{
